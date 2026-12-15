@@ -1,0 +1,2615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="UDOT TRM" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>UDOT TRM — Signal Timing Automation Software</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- jsPDF & AutoTable for direct client-side PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono for crisp tabular numbers -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    /* Prevent iOS Safari automatic zoom on input focus */
+    @media screen and (max-width: 768px) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Remove number input spinner arrows for exact free-form typing */
+    input[type='number']::-webkit-inner-spin-button,
+    input[type='number']::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type='number'] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+    /* Custom scrollbar for sleek engineering tables */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+    /* Print stylesheet fallback */
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Banner (Replaces alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Application Bar (Inspired by Concept Art Page 3 & 4) -->
+  <header class="bg-slate-900 text-white shadow-lg border-b border-slate-800 sticky top-0 z-40 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
+      <!-- Branding & Traffic Signal Icon -->
+      <div class="flex items-center gap-3">
+        <div class="bg-slate-800 border border-slate-700 p-2 rounded-xl flex flex-col gap-1 shadow-inner" title="Signal Status">
+          <span class="w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_6px_#ef4444]"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_6px_#fbbf24]"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_6px_#10b981]"></span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">UDOT TRM</h1>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+              v2017.1 Guidelines
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">Traffic Signal Timing Record Management &amp; Automation</p>
+        </div>
+      </div>
+
+      <!-- Controller Metadata Controls (Concept Art Page 4 Top Bar) -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Offline / PWA Status Indicator -->
+        <span id="pwa-status-badge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-300" title="Connection &amp; Offline Cache Status">
+          <span id="pwa-status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="pwa-status-text">Online</span>
+        </span>
+
+        <!-- Save / Load / Reset Buttons -->
+        <button onclick="saveRecord()" class="bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+          Save JSON
+        </button>
+
+        <label class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-semibold px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          Load
+          <input type="file" id="load-json-input" accept=".json" class="hidden" onchange="loadRecord(event)" />
+        </label>
+
+        <button onclick="exportToPDF()" class="bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 text-xs font-bold px-4 py-2 rounded-xl shadow transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Export PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Step Navigation Tabs (Concept Art Page 4 Tabs: Location | Phasing | Measurements & Variables | Timings & Chart) -->
+    <div class="bg-slate-800/90 border-t border-slate-700/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between overflow-x-auto">
+        <nav class="flex space-x-1 py-2" aria-label="Workflow Steps">
+          <button onclick="setActiveTab('all')" id="tab-all" class="step-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-amber-500 text-slate-950 shadow-sm whitespace-nowrap cursor-pointer">
+            All-in-One Workspace
+          </button>
+          <button onclick="setActiveTab('location')" id="tab-location" class="step-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white hover:bg-slate-700 whitespace-nowrap cursor-pointer">
+            1. Location &amp; Metadata
+          </button>
+          <button onclick="setActiveTab('phasing')" id="tab-phasing" class="step-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white hover:bg-slate-700 whitespace-nowrap cursor-pointer">
+            2. Intersection Phasing
+          </button>
+          <button onclick="setActiveTab('measurements')" id="tab-measurements" class="step-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white hover:bg-slate-700 whitespace-nowrap cursor-pointer">
+            3. Variables &amp; Measurements
+          </button>
+          <button onclick="setActiveTab('timings')" id="tab-timings" class="step-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white hover:bg-slate-700 whitespace-nowrap cursor-pointer">
+            4 &amp; 5. Output Timings &amp; PDF
+          </button>
+        </nav>
+
+        <div class="hidden md:flex items-center gap-3 text-xs text-slate-400 py-2">
+          <span>Last Saved: <strong id="meta-last-saved" class="text-slate-200 font-mono">Not saved yet</strong></span>
+          <button onclick="loadSampleIntersection()" class="text-amber-400 hover:text-amber-300 underline font-medium cursor-pointer">Load Sample</button>
+          <button onclick="resetForm()" class="text-slate-400 hover:text-rose-400 underline font-medium cursor-pointer">Clear All</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 1: LOCATION & SIGNAL METADATA (Concept Art Page 3 & 4)        -->
+    <!-- ===================================================================== -->
+    <section id="section-location" class="workflow-section bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-card">
+      <div class="bg-slate-50 px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center justify-center">1</span>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Intersection Location &amp; Record Metadata</h2>
+            <p class="text-xs text-slate-500">Controller database identification and site coordinates</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="text-xs font-semibold text-slate-600">Signal ID:</label>
+          <input type="text" id="meta-signal-id" value="" placeholder="" class="w-28 px-2.5 py-1 text-sm font-mono font-bold text-slate-900 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none" />
+        </div>
+      </div>
+
+      <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Region</label>
+          <select id="meta-region" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none">
+            <option value="" selected>Select Region...</option>
+            <option value="Region 1 (Ogden)">Region 1 (Ogden)</option>
+            <option value="Region 2 (Salt Lake)">Region 2 (Salt Lake)</option>
+            <option value="Region 3 (Orem / Provo)">Region 3 (Orem / Provo)</option>
+            <option value="Region 4 (Richfield / St. George)">Region 4 (Richfield / St. George)</option>
+            <option value="Municipal / Local Agency">Municipal / Local Agency</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">City</label>
+          <input type="text" id="meta-city" value="" placeholder="" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Main Street</label>
+          <input type="text" id="meta-street-main" value="" placeholder="" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Cross Street</label>
+          <input type="text" id="meta-street-cross" value="" placeholder="" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Latitude</label>
+          <input type="text" id="meta-lat" value="" placeholder="" class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Longitude</label>
+          <input type="text" id="meta-lng" value="" placeholder="" class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Resp Tech</label>
+          <input type="text" id="meta-resp-tech" value="" placeholder="" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">TRM Tech / Saved By</label>
+          <input type="text" id="meta-trm-tech" value="" placeholder="" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">TRM Date</label>
+          <input type="date" id="meta-trm-date" value="" class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Notes</label>
+          <input type="text" id="meta-notes" value="" placeholder="" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none" />
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 2: PHASING & INTERSECTION DIAGRAM (Concept Art Pages 1 & 2)   -->
+    <!-- ===================================================================== -->
+    <section id="section-phasing" class="workflow-section bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-card">
+      <div class="bg-slate-50 px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center justify-center">2</span>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">NEMA Phasing Assignment &amp; Active Movements</h2>
+            <p class="text-xs text-slate-500">Select Phase 2 orientation and toggle active movement phases at the intersection</p>
+          </div>
+        </div>
+
+        <!-- Phase 2 Orientation Selector (Concept Art Pages 1 & 2) -->
+        <div class="flex items-center gap-2 bg-slate-200/80 p-1 rounded-xl border border-slate-300">
+          <button type="button" id="btn-p2-nb" onclick="setPhase2Orientation('NB')" class="px-4 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-2 cursor-pointer bg-slate-900 text-white shadow">
+            <span id="check-p2-nb" class="w-4 h-4 rounded border border-amber-400 bg-amber-400 text-slate-950 flex items-center justify-center text-[10px] font-extrabold">✕</span>
+            Phase 2 is NB
+          </button>
+          <button type="button" id="btn-p2-wb" onclick="setPhase2Orientation('WB')" class="px-4 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-2 cursor-pointer text-slate-700 hover:bg-slate-300/60">
+            <span id="check-p2-wb" class="w-4 h-4 rounded border border-slate-400 bg-white text-slate-950 flex items-center justify-center text-[10px] font-extrabold"></span>
+            Phase 2 is WB
+          </button>
+        </div>
+      </div>
+
+      <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <!-- Interactive Intersection Diagram (Matches Concept Art Pages 1 & 2) -->
+        <div class="lg:col-span-7 flex flex-col items-center">
+          <div class="w-full max-w-xl bg-slate-900 rounded-2xl p-4 sm:p-6 shadow-inner border border-slate-800 relative">
+            <!-- Compass North Indicator -->
+            <div class="absolute top-3 left-3 flex items-center gap-1.5 bg-slate-800/90 border border-slate-700 px-2.5 py-1 rounded-lg text-slate-300 text-xs font-bold">
+              <svg class="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2l5 14-5-3-5 3 5-14z"/></svg>
+              <span>N</span>
+            </div>
+
+            <!-- Orientation Badge -->
+            <div class="absolute top-3 right-3 bg-slate-800/90 border border-slate-700 px-2.5 py-1 rounded-lg text-xs font-mono text-amber-400 font-semibold" id="diagram-orientation-badge">
+              Mainline: NB / SB (Φ2 / Φ6)
+            </div>
+
+            <!-- Interactive SVG Intersection -->
+            <svg viewBox="0 0 540 540" class="w-full h-auto select-none" id="intersection-svg">
+              <!-- Background Asphalt -->
+              <rect x="0" y="0" width="540" height="540" rx="16" fill="#0f172a" />
+
+              <!-- Roadway Surfaces (Cross Shape) -->
+              <!-- Vertical Road (North-South) -->
+              <rect x="185" y="10" width="170" height="520" fill="#1e293b" />
+              <!-- Horizontal Road (East-West) -->
+              <rect x="10" y="185" width="520" height="170" fill="#1e293b" />
+              <!-- Intersection Box -->
+              <rect x="185" y="185" width="170" height="170" fill="#263349" />
+
+              <!-- Curbs / Corner Quadrants -->
+              <path d="M 10 10 H 185 V 165 Q 185 185 165 185 H 10 Z" fill="#0f172a" stroke="#475569" stroke-width="2" />
+              <path d="M 530 10 H 355 V 165 Q 355 185 375 185 H 530 Z" fill="#0f172a" stroke="#475569" stroke-width="2" />
+              <path d="M 10 530 H 185 V 375 Q 185 355 165 355 H 10 Z" fill="#0f172a" stroke="#475569" stroke-width="2" />
+              <path d="M 530 530 H 355 V 375 Q 355 355 375 355 H 530 Z" fill="#0f172a" stroke="#475569" stroke-width="2" />
+
+              <!-- Center Double Yellow Lines -->
+              <line x1="268" y1="15" x2="268" y2="165" stroke="#f59e0b" stroke-width="2" />
+              <line x1="272" y1="15" x2="272" y2="165" stroke="#f59e0b" stroke-width="2" />
+
+              <line x1="268" y1="375" x2="268" y2="525" stroke="#f59e0b" stroke-width="2" />
+              <line x1="272" y1="375" x2="272" y2="525" stroke="#f59e0b" stroke-width="2" />
+
+              <line x1="15" y1="268" x2="165" y2="268" stroke="#f59e0b" stroke-width="2" />
+              <line x1="15" y1="272" x2="165" y2="272" stroke="#f59e0b" stroke-width="2" />
+
+              <line x1="375" y1="268" x2="525" y2="268" stroke="#f59e0b" stroke-width="2" />
+              <line x1="375" y1="272" x2="525" y2="272" stroke="#f59e0b" stroke-width="2" />
+
+              <!-- Lane Dividers (Dashed White) -->
+              <line x1="227" y1="15" x2="227" y2="165" stroke="#64748b" stroke-width="1.5" stroke-dasharray="8,8" />
+              <line x1="313" y1="375" x2="313" y2="525" stroke="#64748b" stroke-width="1.5" stroke-dasharray="8,8" />
+              <line x1="375" y1="227" x2="525" y2="227" stroke="#64748b" stroke-width="1.5" stroke-dasharray="8,8" />
+              <line x1="15" y1="313" x2="165" y2="313" stroke="#64748b" stroke-width="1.5" stroke-dasharray="8,8" />
+
+              <!-- Stop Bars & Crosswalks -->
+              <!-- North Leg Stop Bar (Southbound approach: x=188..266, y=165) -->
+              <line x1="188" y1="165" x2="266" y2="165" stroke="#f8fafc" stroke-width="4" />
+              <!-- South Leg Stop Bar (Northbound approach: x=274..352, y=375) -->
+              <line x1="274" y1="375" x2="352" y2="375" stroke="#f8fafc" stroke-width="4" />
+              <!-- East Leg Stop Bar (Westbound approach: x=375, y=188..266) -->
+              <line x1="375" y1="188" x2="375" y2="266" stroke="#f8fafc" stroke-width="4" />
+              <!-- West Leg Stop Bar (Eastbound approach: x=165, y=274..352) -->
+              <line x1="165" y1="274" x2="165" y2="352" stroke="#f8fafc" stroke-width="4" />
+
+              <!-- Crosswalk Stripes -->
+              <g stroke="#94a3b8" stroke-width="2" stroke-dasharray="6,6" opacity="0.65">
+                <line x1="188" y1="175" x2="352" y2="175" />
+                <line x1="188" y1="365" x2="352" y2="365" />
+                <line x1="175" y1="188" x2="175" y2="352" />
+                <line x1="365" y1="188" x2="365" y2="352" />
+              </g>
+
+              <!-- Leg Labels -->
+              <text x="270" y="24" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="700" letter-spacing="1">SOUTHBOUND APPROACH</text>
+              <text x="270" y="526" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="700" letter-spacing="1">NORTHBOUND APPROACH</text>
+              <text x="18" y="270" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="700" letter-spacing="1" transform="rotate(-90 18 270)">EASTBOUND</text>
+              <text x="522" y="270" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="700" letter-spacing="1" transform="rotate(90 522 270)">WESTBOUND</text>
+
+              <!-- Dynamic Movement Arrows & Selectable Checkboxes Container -->
+              <g id="svg-movements-layer"></g>
+            </svg>
+          </div>
+          <p class="text-xs text-slate-500 mt-2 text-center">
+            Click any movement arrow or checkbox on the diagram to activate/deactivate that signal phase.
+          </p>
+        </div>
+
+        <!-- Active Phase Matrix & Quick Toggle Cards -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Phase Assignment &amp; Left-Turn Head Type</h3>
+                <p class="text-[11px] text-slate-500">Toggle active phases and specify Permissive (PPLT 5-Section), FYA, or Protected-Only</p>
+              </div>
+              <div class="flex gap-1.5 shrink-0">
+                <button type="button" onclick="toggleAllPhases(true)" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition cursor-pointer">All On</button>
+                <button type="button" onclick="toggleThruOnly()" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 hover:bg-slate-300 transition cursor-pointer">Thru Only</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="phase-summary-cards">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+
+          <div class="bg-amber-50 border border-amber-200/80 rounded-xl p-3.5 text-xs text-amber-900 space-y-1">
+            <div class="font-bold flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span>UDOT NEMA Ring-Barrier &amp; Permissive Clearance Convention</span>
+            </div>
+            <p class="text-amber-800 leading-relaxed">
+              Mainline through movements are <strong>Φ2 &amp; Φ6</strong> (opposing lefts <strong>Φ1 &amp; Φ5</strong>); cross-street throughs are <strong>Φ4 &amp; Φ8</strong> (opposing lefts <strong>Φ3 &amp; Φ7</strong>). Selecting <strong>FYA</strong> ties permissive yellow/red clearance to the <em>opposing</em> through phase; selecting <strong>Permissive (PPLT 5-Section)</strong> ties it to the <em>adjacent</em> through phase.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 3: CALCULATION VARIABLES & ACTIVE PHASE MEASUREMENTS          -->
+    <!-- ===================================================================== -->
+    <section id="section-measurements" class="workflow-section space-y-6">
+      <!-- Calculation Variables Card (Concept Art Page 4) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-card">
+        <div class="bg-slate-50 px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center justify-center">3</span>
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Calculation Variables (UDOT 2017 Defaults)</h2>
+              <p class="text-xs text-slate-500">Global physical and kinematic constants used in change, clearance, and passage equations</p>
+            </div>
+          </div>
+          <button type="button" onclick="resetVariablesToDefaults()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 transition cursor-pointer no-print">
+            Restore Defaults
+          </button>
+        </div>
+
+        <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Left Turn Speed (v_LT)</label>
+            <div class="flex items-center gap-2">
+              <input type="number" id="var-lt-speed" value="20" step="any" min="10" max="45" oninput="handleInputChange()" class="w-full px-2.5 py-1.5 text-sm font-mono font-bold bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+              <span class="text-xs font-mono font-semibold text-slate-500">mph</span>
+            </div>
+            <p class="text-[10px] text-slate-500 mt-1">Default: 20 mph (30 mph for SPUIs)</p>
+          </div>
+
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Vehicle Length (L)</label>
+            <div class="flex items-center gap-2">
+              <input type="number" id="var-veh-len" value="20" step="any" min="10" max="60" oninput="handleInputChange()" class="w-full px-2.5 py-1.5 text-sm font-mono font-bold bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+              <span class="text-xs font-mono font-semibold text-slate-500">ft</span>
+            </div>
+            <p class="text-[10px] text-slate-500 mt-1">Default: 20 ft passenger car</p>
+          </div>
+
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Reaction Time (t)</label>
+            <div class="flex items-center gap-2">
+              <input type="number" id="var-reaction-time" value="1.0" step="any" min="0.5" max="3.0" oninput="handleInputChange()" class="w-full px-2.5 py-1.5 text-sm font-mono font-bold bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+              <span class="text-xs font-mono font-semibold text-slate-500">sec</span>
+            </div>
+            <p class="text-[10px] text-slate-500 mt-1">Default: 1.0 sec perception-reaction</p>
+          </div>
+
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Deceleration Rate (a)</label>
+            <div class="flex items-center gap-2">
+              <input type="number" id="var-decel-rate" value="10" step="any" min="5" max="15" oninput="handleInputChange()" class="w-full px-2.5 py-1.5 text-sm font-mono font-bold bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+              <span class="text-xs font-mono font-semibold text-slate-500">ft/s²</span>
+            </div>
+            <p class="text-[10px] text-slate-500 mt-1">Default: 10.0 ft/s² comfortable decel</p>
+          </div>
+
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Global Ped Walk Speed</label>
+            <div class="flex items-center gap-2">
+              <input type="number" id="var-ped-speed" value="4.0" step="any" min="2.5" max="5.0" oninput="applyGlobalPedSpeed()" class="w-full px-2.5 py-1.5 text-sm font-mono font-bold bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+              <span class="text-xs font-mono font-semibold text-slate-500">fps</span>
+            </div>
+            <div class="flex items-center gap-1.5 mt-1">
+              <button type="button" onclick="setGlobalPedSpeed(4.0)" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 cursor-pointer">4.0</button>
+              <button type="button" onclick="setGlobalPedSpeed(3.5)" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 cursor-pointer">3.5 (School)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Phase Measurements Table (Concept Art Page 5) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-card">
+        <div class="bg-slate-50 px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Active Phase Field Measurements</h3>
+            <p class="text-xs text-slate-500">Enter approach speeds, grades (+ uphill / − downhill), intersection movement widths (W), and crosswalk widths</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                <th class="py-2.5 px-3">Phase</th>
+                <th class="py-2.5 px-3">Movement / Head</th>
+                <th class="py-2.5 px-3">Posted Spd (mph)</th>
+                <th class="py-2.5 px-3">85th% Spd (opt)</th>
+                <th class="py-2.5 px-3">Grade (%)</th>
+                <th class="py-2.5 px-3">Left Width (ft)</th>
+                <th class="py-2.5 px-3">Thru Width (ft)</th>
+                <th class="py-2.5 px-3">Ped Width (ft)</th>
+                <th class="py-2.5 px-3">Ped Spd (fps)</th>
+                <th class="py-2.5 px-3">Det Len (ft)</th>
+              </tr>
+            </thead>
+            <tbody id="measurements-tbody" class="divide-y divide-slate-200 text-sm">
+              <!-- Populated dynamically by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 4 & 5: CALCULATED & FINAL CONTROLLER TIMINGS (Page 6)         -->
+    <!-- ===================================================================== -->
+    <section id="section-timings" class="workflow-section space-y-6">
+
+      <!-- SECTION 4: Raw Calculated Timing Tables (1-4) and (5-8) per Concept Art Page 6 -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-card">
+        <div class="bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 text-xs font-extrabold flex items-center justify-center">4</span>
+            <div>
+              <h2 class="text-base font-bold text-white">Calculated Controller Database Timings (Individual Phase Values)</h2>
+              <p class="text-xs text-slate-400">Raw phase-by-phase calculations per UDOT Guidelines for Traffic Signal Timing (2017)</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 no-print">
+            <button type="button" onclick="calculateAllTimings(true)" class="bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 text-xs font-bold px-3.5 py-1.5 rounded-xl transition cursor-pointer">
+              Recalculate Now
+            </button>
+            <button type="button" onclick="exportToPDF()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-4 py-1.5 rounded-xl shadow transition flex items-center gap-1.5 cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              Export PDF Report
+            </button>
+          </div>
+        </div>
+
+        <!-- Split Tables: Timing Data (1-4) and Timing Data (5-8) matching Concept Art Page 6 -->
+        <div class="p-5 grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <!-- Table 1-4 -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="bg-slate-100 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-800">Calculated Timing Data (Φ 1–4)</h3>
+              <span class="text-xs font-mono text-slate-500">Ring 1 / Barrier 1-2</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-center border-collapse tabular-nums">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+                    <th class="py-2.5 px-3 text-left">Parameter</th>
+                    <th class="py-2.5 px-3" id="th-p1">Φ 1</th>
+                    <th class="py-2.5 px-3" id="th-p2">Φ 2</th>
+                    <th class="py-2.5 px-3" id="th-p3">Φ 3</th>
+                    <th class="py-2.5 px-3" id="th-p4">Φ 4</th>
+                  </tr>
+                </thead>
+                <tbody id="timing-table-1-4" class="divide-y divide-slate-200 text-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Table 5-8 -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="bg-slate-100 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-800">Calculated Timing Data (Φ 5–8)</h3>
+              <span class="text-xs font-mono text-slate-500">Ring 2 / Barrier 1-2</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-center border-collapse tabular-nums">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+                    <th class="py-2.5 px-3 text-left">Parameter</th>
+                    <th class="py-2.5 px-3" id="th-p5">Φ 5</th>
+                    <th class="py-2.5 px-3" id="th-p6">Φ 6</th>
+                    <th class="py-2.5 px-3" id="th-p7">Φ 7</th>
+                    <th class="py-2.5 px-3" id="th-p8">Φ 8</th>
+                  </tr>
+                </thead>
+                <tbody id="timing-table-5-8" class="divide-y divide-slate-200 text-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 5: Final Controller Programming Timing Data (With FYA / PPLT Permissive Clearance Adjustments) -->
+      <div class="bg-white rounded-2xl shadow-sm border-2 border-emerald-600/30 overflow-hidden print-card">
+        <div class="bg-emerald-950 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center justify-center">5</span>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-bold text-white">Final Controller Programming Timing Data</h2>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                  Controller-Ready Values
+                </span>
+              </div>
+              <p class="text-xs text-emerald-200/80">Incorporates permissive left-turn clearance requirements (FYA opposing through &amp; PPLT 5-section adjacent through)</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 text-xs">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-900/90 border border-emerald-700 text-emerald-200 font-semibold">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              Highlighted cells governed by permissive LT
+            </span>
+          </div>
+        </div>
+
+        <!-- Split Tables: Final Timing Data (1-4) and Final Timing Data (5-8) -->
+        <div class="p-5 grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <!-- Final Table 1-4 -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="bg-emerald-50/70 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">Final Controller Timing Data (Φ 1–4)</h3>
+              <span class="text-xs font-mono text-emerald-800 font-semibold">Program Into Controller</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-center border-collapse tabular-nums">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+                    <th class="py-2.5 px-3 text-left">Parameter</th>
+                    <th class="py-2.5 px-3" id="final-th-p1">Φ 1</th>
+                    <th class="py-2.5 px-3" id="final-th-p2">Φ 2</th>
+                    <th class="py-2.5 px-3" id="final-th-p3">Φ 3</th>
+                    <th class="py-2.5 px-3" id="final-th-p4">Φ 4</th>
+                  </tr>
+                </thead>
+                <tbody id="final-timing-table-1-4" class="divide-y divide-slate-200 text-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Final Table 5-8 -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="bg-emerald-50/70 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">Final Controller Timing Data (Φ 5–8)</h3>
+              <span class="text-xs font-mono text-emerald-800 font-semibold">Program Into Controller</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-center border-collapse tabular-nums">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+                    <th class="py-2.5 px-3 text-left">Parameter</th>
+                    <th class="py-2.5 px-3" id="final-th-p5">Φ 5</th>
+                    <th class="py-2.5 px-3" id="final-th-p6">Φ 6</th>
+                    <th class="py-2.5 px-3" id="final-th-p7">Φ 7</th>
+                    <th class="py-2.5 px-3" id="final-th-p8">Φ 8</th>
+                  </tr>
+                </thead>
+                <tbody id="final-timing-table-5-8" class="divide-y divide-slate-200 text-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Engineering Note Box at Bottom of Final Controller Programming Tables -->
+        <div class="px-5 pb-5">
+          <div id="final-programming-notes" class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-slate-700 space-y-2">
+            <!-- Populated dynamically based on active left-turn head types -->
+          </div>
+        </div>
+
+        <!-- Visual Timing Output Chart (Reflects Final Controller Programming Values) -->
+        <div class="px-5 pb-6">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Final Controller Timing Output Chart (Seconds)</h3>
+                <p class="text-xs text-slate-500">Visual comparison of final programmed Yellow Change, Red Clearance, Vehicle Extension, and Pedestrian Clearance</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span>Yellow Change</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-rose-500 inline-block"></span>Red Clear</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-500 inline-block"></span>Veh Ext</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-sky-500 inline-block"></span>Ped Clearance</span>
+              </div>
+            </div>
+
+            <div id="timing-bar-chart" class="space-y-3">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Engineering Formula Reference & Audit Drawer -->
+      <details class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden group print-card">
+        <summary class="px-5 py-3.5 bg-slate-50 hover:bg-slate-100 cursor-pointer flex items-center justify-between select-none">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-slate-600 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            <span class="text-sm font-bold text-slate-800">UDOT 2017 Formula Verification &amp; Audit Log</span>
+          </div>
+          <span class="text-xs text-slate-500 font-medium">Equations 1, 2, 3, 4 &amp; 7</span>
+        </summary>
+        <div class="p-5 border-t border-slate-200 space-y-4 text-xs text-slate-700">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+              <div class="font-bold text-slate-900 mb-1">Yellow Change (Eq. 1)</div>
+              <div class="font-mono text-[11px] bg-white p-1.5 rounded border border-slate-200 mb-1">Y = t + (1.47·v) / (2a + 64.4·g)</div>
+              <p class="text-slate-600">Thru <em>v</em> = max(85th%, Posted + 7). Left <em>v</em> = Posted − 5. Rounded up to 0.1s. Min 3.0s, Max 6.0s (excess goes to YC Over 6 &amp; Red Clear).</p>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+              <div class="font-bold text-slate-900 mb-1">Red Clearance (Eq. 2 &amp; 3)</div>
+              <div class="font-mono text-[11px] bg-white p-1.5 rounded border border-slate-200 mb-1">Thru: R = (W + L)/(1.47·v) − 1<br/>Left: R = W/(1.47·v_LT) − 1</div>
+              <p class="text-slate-600">Thru <em>v</em> = min(85th%, Posted). Left <em>v_LT</em> = 20 mph. Rounded up to 0.1s, min 1.5s, plus any YC Over 6.</p>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+              <div class="font-bold text-slate-900 mb-1">Ped Clearance (Eq. 4)</div>
+              <div class="font-mono text-[11px] bg-white p-1.5 rounded border border-slate-200 mb-1">PC = (W_ped / pws) − (Y + R)</div>
+              <p class="text-slate-600">Rounded up to nearest whole second. Minimum Pedestrian Clearance = 7 seconds.</p>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+              <div class="font-bold text-slate-900 mb-1">Vehicle Extension (Eq. 7)</div>
+              <div class="font-mono text-[11px] bg-white p-1.5 rounded border border-slate-200 mb-1">PT = MAH − (L + L_d)/(1.47·V_a)</div>
+              <p class="text-slate-600">MAH = 3.0s (+0.1s per % uphill). Thru V_a = 0.88·(Posted + 7); Left V_a = 20 mph.</p>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse font-mono text-[11px]">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-200 text-slate-600">
+                  <th class="py-2 px-2.5">Phase</th>
+                  <th class="py-2 px-2.5">Calc Speed Y</th>
+                  <th class="py-2 px-2.5">Raw Y</th>
+                  <th class="py-2 px-2.5">Calc Speed R</th>
+                  <th class="py-2 px-2.5">Raw R</th>
+                  <th class="py-2 px-2.5">Raw PC</th>
+                  <th class="py-2 px-2.5">Notes</th>
+                </tr>
+              </thead>
+              <tbody id="audit-log-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 sm:px-6 lg:px-8 text-xs text-slate-500 no-print">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <span>UDOT TRM Signal Timing Automation Tool • Based on <em>Guidelines for Traffic Signal Timing in Utah (v1.1, Sept 2017)</em></span>
+      <span>Standalone Offline-Ready Application • Save as <code class="font-mono text-slate-700">.html</code> to run locally on any laptop</span>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC & UDOT CALCULATION ENGINE                           -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * NEMA Phase Orientation Mappings (Concept Art Pages 1 & 2)
+     * Legs:
+     *   SB = Southbound (Top leg, approaching downwards)
+     *   NB = Northbound (Bottom leg, approaching upwards)
+     *   WB = Westbound  (Right leg, approaching leftwards)
+     *   EB = Eastbound  (Left leg, approaching rightwards)
+     */
+    const ORIENTATION_MAPS = {
+      NB: {
+        // Phase 2 is NB (Concept Art Page 1)
+        SB: { thru: 6, left: 1, label: 'Southbound' },
+        NB: { thru: 2, left: 5, label: 'Northbound' },
+        WB: { thru: 4, left: 7, label: 'Westbound' },
+        EB: { thru: 8, left: 3, label: 'Eastbound' },
+      },
+      WB: {
+        // Phase 2 is WB (Concept Art Page 2)
+        SB: { thru: 8, left: 3, label: 'Southbound' },
+        NB: { thru: 4, left: 7, label: 'Northbound' },
+        WB: { thru: 2, left: 5, label: 'Westbound' },
+        EB: { thru: 6, left: 1, label: 'Eastbound' },
+      },
+    };
+
+    // Application State
+    let appState = {
+      orientation: 'NB', // 'NB' or 'WB'
+      // Phase configurations indexed 1..8 (all measurement fields cleared to '' by default)
+      // ltHeadType applies to left-turn phases (1, 3, 5, 7): '' (unset/default) | 'PPLT' (Permissive) | 'FYA' | 'Protected'
+      // hasPed applies to through phases (2, 4, 6, 8): true | false
+      phases: {
+        1: { active: true, ltHeadType: '', hasPed: false, postedSpeed: '', speed85: '', grade: '', leftWidth: '', width: '', pedWidth: '', pedSpeed: '', detLength: '', permLeft: false },
+        2: { active: true, ltHeadType: null, hasPed: true, postedSpeed: '', speed85: '', grade: '', leftWidth: '', width: '', pedWidth: '', pedSpeed: '', detLength: '', permLeft: false },
+        3: { active: true, ltHeadType: '', hasPed: false, postedSpeed: '', speed85: '', grade: '', leftWidth: '', width: '', pedWidth: '', pedSpeed: '', detLength: '', permLeft: false },
+        4: { active: true, ltHeadType: null, hasPed: true, postedSpeed: '', speed85: '', grade: '', leftWidth: '', width: '', pedWidth: '', pedSpeed: '', detLength: '', permLeft: false },
+        5: { active: true, ltHeadType: '', hasPed: false, postedSpeed: '', speed85: '', grade: '', leftWidth: '', width: '', pedWidth: '', pedSpeed: '', detLength: '', permLeft: false },
+        6: { active: true, ltHeadType: null, hasPed: true, postedSpeed: '', speed85: '', grade: '', leftWidth: '', width: '', pedWidth: '', pedSpeed: '', detLength: '', permLeft: false },
+        7: { active: true, ltHeadType: '', hasPed: false, postedSpeed: '', speed85: '', grade: '', leftWidth: '', width: '', pedWidth: '', pedSpeed: '', detLength: '', permLeft: false },
+        8: { active: true, ltHeadType: null, hasPed: true, postedSpeed: '', speed85: '', grade: '', leftWidth: '', width: '', pedWidth: '', pedSpeed: '', detLength: '', permLeft: false },
+      },
+      results: {},
+      finalResults: {},
+      finalNotes: [],
+    };
+
+    const LT_HEAD_LABELS = {
+      '': 'Left Turn (Unassigned)',
+      FYA: 'FYA (4-Section)',
+      PPLT: 'Permissive (PPLT 5-Sec)',
+      Protected: 'Protected-Only',
+    };
+
+    const LT_HEAD_SHORT = {
+      '': 'Left Turn',
+      FYA: 'FYA',
+      PPLT: 'Permissive',
+      Protected: 'Prot-Only',
+    };
+
+    /**
+     * Helper: Round UP to nearest tenth of a second (e.g., 3.41 -> 3.5)
+     * Uses small epsilon (1e-9) to avoid floating-point representation artifacts like 3.0000000000000004
+     */
+    function ceilTenth(val) {
+      return Math.ceil((val - 1e-9) * 10) / 10;
+    }
+
+    /**
+     * Helper: Round UP to nearest whole second (e.g., 14.1 -> 15)
+     */
+    function ceilWhole(val) {
+      return Math.ceil(val - 1e-9);
+    }
+
+    /**
+     * Helper: Reverse lookup which Leg & Movement Type a phase number (1..8) currently represents
+     * Also returns both the opposing through phase (for FYA: 1<->2, 3<->4, 5<->6, 7<->8)
+     * and the adjacent through phase on the same approach (for PPLT 5-Section: 1<->6, 5<->2, 3<->8, 7<->4).
+     */
+    function getPhaseInfo(phaseNum) {
+      const map = ORIENTATION_MAPS[appState.orientation];
+      // Standard NEMA opposing through pairs: 1<->2, 3<->4, 5<->6, 7<->8
+      const opposingThruLookup = { 1: 2, 3: 4, 5: 6, 7: 8 };
+      const opposingLeftLookup = { 2: 1, 4: 3, 6: 5, 8: 7 };
+
+      for (const [legKey, info] of Object.entries(map)) {
+        if (info.thru === phaseNum) {
+          return {
+            phase: phaseNum,
+            leg: legKey,
+            legLabel: info.label,
+            type: 'Thru',
+            adjacentLeftPhase: info.left, // Left turn on same leg (1<->6, 5<->2, 3<->8, 7<->4)
+            opposingLeftPhase: opposingLeftLookup[phaseNum], // Left turn opposing this thru (1<->2, 3<->4, 5<->6, 7<->8)
+            shortLabel: `${legKey} Thru`,
+            fullLabel: `${info.label} Through`,
+          };
+        }
+        if (info.left === phaseNum) {
+          return {
+            phase: phaseNum,
+            leg: legKey,
+            legLabel: info.label,
+            type: 'Left',
+            adjacentThruPhase: info.thru, // Thru on same leg (1->6, 5->2, 3->8, 7->4)
+            opposingThruPhase: opposingThruLookup[phaseNum], // Opposing thru that drives FYA (1->2, 3->4, 5->6, 7->8)
+            shortLabel: `${legKey} Left`,
+            fullLabel: `${info.label} Left Turn`,
+          };
+        }
+      }
+      return null;
+    }
+
+    /**
+     * Switch workflow view tabs
+     */
+    function setActiveTab(tab) {
+      document.querySelectorAll('.step-tab').forEach((btn) => {
+        btn.classList.remove('bg-amber-500', 'text-slate-950', 'shadow-sm');
+        btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-slate-700');
+      });
+      const activeBtn = document.getElementById(`tab-${tab}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-slate-700');
+        activeBtn.classList.add('bg-amber-500', 'text-slate-950', 'shadow-sm');
+      }
+
+      const sections = {
+        location: document.getElementById('section-location'),
+        phasing: document.getElementById('section-phasing'),
+        measurements: document.getElementById('section-measurements'),
+        timings: document.getElementById('section-timings'),
+      };
+
+      if (tab === 'all') {
+        Object.values(sections).forEach((sec) => sec.classList.remove('hidden'));
+      } else {
+        Object.entries(sections).forEach(([key, sec]) => {
+          if (key === tab) {
+            sec.classList.remove('hidden');
+          } else {
+            sec.classList.add('hidden');
+          }
+        });
+      }
+    }
+
+    /**
+     * Set Phase 2 Orientation ('NB' or 'WB') and re-render diagram & tables
+     */
+    function setPhase2Orientation(orientation) {
+      appState.orientation = orientation;
+
+      const btnNB = document.getElementById('btn-p2-nb');
+      const btnWB = document.getElementById('btn-p2-wb');
+      const chkNB = document.getElementById('check-p2-nb');
+      const chkWB = document.getElementById('check-p2-wb');
+      const badge = document.getElementById('diagram-orientation-badge');
+
+      if (orientation === 'NB') {
+        btnNB.className = 'px-4 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-2 cursor-pointer bg-slate-900 text-white shadow';
+        chkNB.className = 'w-4 h-4 rounded border border-amber-400 bg-amber-400 text-slate-950 flex items-center justify-center text-[10px] font-extrabold';
+        chkNB.textContent = '✕';
+
+        btnWB.className = 'px-4 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-2 cursor-pointer text-slate-700 hover:bg-slate-300/60';
+        chkWB.className = 'w-4 h-4 rounded border border-slate-400 bg-white text-slate-950 flex items-center justify-center text-[10px] font-extrabold';
+        chkWB.textContent = '';
+
+        badge.textContent = 'Mainline: NB / SB (Φ2 / Φ6)';
+      } else {
+        btnWB.className = 'px-4 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-2 cursor-pointer bg-slate-900 text-white shadow';
+        chkWB.className = 'w-4 h-4 rounded border border-amber-400 bg-amber-400 text-slate-950 flex items-center justify-center text-[10px] font-extrabold';
+        chkWB.textContent = '✕';
+
+        btnNB.className = 'px-4 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-2 cursor-pointer text-slate-700 hover:bg-slate-300/60';
+        chkNB.className = 'w-4 h-4 rounded border border-slate-400 bg-white text-slate-950 flex items-center justify-center text-[10px] font-extrabold';
+        chkNB.textContent = '';
+
+        badge.textContent = 'Mainline: WB / EB (Φ2 / Φ6)';
+      }
+
+      renderIntersectionDiagram();
+      renderPhaseSummaryCards();
+      renderMeasurementsTable();
+      calculateAllTimings(false);
+    }
+
+    /**
+     * Toggle active state of a single phase (1..8)
+     */
+    function togglePhaseActive(phaseNum) {
+      appState.phases[phaseNum].active = !appState.phases[phaseNum].active;
+      renderIntersectionDiagram();
+      renderPhaseSummaryCards();
+      renderMeasurementsTable();
+      calculateAllTimings(false);
+    }
+
+    function toggleAllPhases(state) {
+      for (let p = 1; p <= 8; p++) {
+        appState.phases[p].active = state;
+      }
+      renderIntersectionDiagram();
+      renderPhaseSummaryCards();
+      renderMeasurementsTable();
+      calculateAllTimings(false);
+    }
+
+    function toggleThruOnly() {
+      for (let p = 1; p <= 8; p++) {
+        appState.phases[p].active = p % 2 === 0; // 2, 4, 6, 8
+      }
+      renderIntersectionDiagram();
+      renderPhaseSummaryCards();
+      renderMeasurementsTable();
+      calculateAllTimings(false);
+    }
+
+    /**
+     * Render Interactive SVG Intersection Arrows, Phase Numbers & Toggle Checkboxes
+     * Matches Concept Art Pages 1 & 2 layout precisely
+     */
+    function renderIntersectionDiagram() {
+      const layer = document.getElementById('svg-movements-layer');
+      const map = ORIENTATION_MAPS[appState.orientation];
+
+      // Coordinates and SVG paths for each of the 8 movements
+      const movements = [
+        // 1. SOUTHBOUND (Top approach moving down)
+        {
+          phase: map.SB.thru,
+          type: 'Thru',
+          leg: 'SB',
+          arrowPath: 'M 208 65 L 208 148 M 199 138 L 208 150 L 217 138',
+          badgeX: 208,
+          badgeY: 46,
+          boxX: 199,
+          boxY: 85,
+        },
+        {
+          phase: map.SB.left,
+          type: 'Left',
+          leg: 'SB',
+          arrowPath: 'M 248 65 L 248 118 Q 248 140 268 140 L 278 140 M 269 132 L 280 140 L 269 148',
+          badgeX: 248,
+          badgeY: 46,
+          boxX: 239,
+          boxY: 85,
+        },
+        // 2. NORTHBOUND (Bottom approach moving up)
+        {
+          phase: map.NB.thru,
+          type: 'Thru',
+          leg: 'NB',
+          arrowPath: 'M 332 475 L 332 392 M 323 402 L 332 390 L 341 402',
+          badgeX: 332,
+          badgeY: 496,
+          boxX: 323,
+          boxY: 438,
+        },
+        {
+          phase: map.NB.left,
+          type: 'Left',
+          leg: 'NB',
+          arrowPath: 'M 292 475 L 292 422 Q 292 400 272 400 L 262 400 M 271 392 L 260 400 L 271 408',
+          badgeX: 292,
+          badgeY: 496,
+          boxX: 283,
+          boxY: 438,
+        },
+        // 3. WESTBOUND (Right approach moving left)
+        {
+          phase: map.WB.thru,
+          type: 'Thru',
+          leg: 'WB',
+          arrowPath: 'M 475 208 L 392 208 M 402 199 L 390 208 L 402 217',
+          badgeX: 495,
+          badgeY: 208,
+          boxX: 436,
+          boxY: 199,
+        },
+        {
+          phase: map.WB.left,
+          type: 'Left',
+          leg: 'WB',
+          arrowPath: 'M 475 248 L 422 248 Q 400 248 400 268 L 400 278 M 392 269 L 400 280 L 408 269',
+          badgeX: 495,
+          badgeY: 248,
+          boxX: 436,
+          boxY: 239,
+        },
+        // 4. EASTBOUND (Left approach moving right)
+        {
+          phase: map.EB.thru,
+          type: 'Thru',
+          leg: 'EB',
+          arrowPath: 'M 65 332 L 148 332 M 138 323 L 150 332 L 138 341',
+          badgeX: 45,
+          badgeY: 332,
+          boxX: 86,
+          boxY: 323,
+        },
+        {
+          phase: map.EB.left,
+          type: 'Left',
+          leg: 'EB',
+          arrowPath: 'M 65 292 L 118 292 Q 140 292 140 272 L 140 262 M 132 271 L 140 260 L 148 271',
+          badgeX: 45,
+          badgeY: 292,
+          boxX: 86,
+          boxY: 283,
+        },
+      ];
+
+      let svgHTML = '';
+      movements.forEach((m) => {
+        const isActive = appState.phases[m.phase].active;
+        const strokeColor = isActive ? (m.type === 'Thru' ? '#38bdf8' : '#fbbf24') : '#475569';
+        const badgeFill = isActive ? (m.type === 'Thru' ? '#0284c7' : '#d97706') : '#334155';
+        const opacity = isActive ? '1' : '0.45';
+
+        svgHTML += `
+          <g class="cursor-pointer transition-opacity" style="opacity: ${opacity}" onclick="togglePhaseActive(${m.phase})">
+            <title>Click to toggle Phase ${m.phase} (${m.leg} ${m.type})</title>
+            <!-- Hit area -->
+            <rect x="${m.boxX - 14}" y="${m.boxY - 14}" width="46" height="46" fill="transparent" />
+
+            <!-- Movement Arrow -->
+            <path d="${m.arrowPath}" fill="none" stroke="${strokeColor}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+
+            <!-- Phase Number Pill -->
+            <circle cx="${m.badgeX}" cy="${m.badgeY}" r="14" fill="${badgeFill}" stroke="#0f172a" stroke-width="2" />
+            <text x="${m.badgeX}" y="${m.badgeY + 4.5}" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace">${m.phase}</text>
+
+            ${
+              m.type === 'Left' && isActive && appState.phases[m.phase].ltHeadType
+                ? `<text x="${m.badgeX}" y="${m.badgeY + (m.leg === 'NB' ? 25 : -19)}" text-anchor="middle" fill="#fcd34d" font-size="8.5" font-weight="700" font-family="Inter, sans-serif">${
+                    LT_HEAD_SHORT[appState.phases[m.phase].ltHeadType]
+                  }</text>`
+                : ''
+            }
+
+            <!-- Selectable Checkbox Box under/along arrow (per Concept Art Pages 1 & 2) -->
+            <rect x="${m.boxX}" y="${m.boxY}" width="18" height="18" rx="4" fill="${isActive ? '#10b981' : '#0f172a'}" stroke="${isActive ? '#34d399' : '#94a3b8'}" stroke-width="2" />
+            ${
+              isActive
+                ? `<path d="M ${m.boxX + 4} ${m.boxY + 9} L ${m.boxX + 7.5} ${m.boxY + 13} L ${m.boxX + 14} ${m.boxY + 5}" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />`
+                : ''
+            }
+          </g>
+        `;
+      });
+
+      layer.innerHTML = svgHTML;
+    }
+
+    /**
+     * Render Phase Summary Cards beside the Intersection Diagram
+     * Includes interactive Left-Turn Signal Head Type selector (FYA, PPLT 5-Section, Protected-Only)
+     * and Through-Movement Pedestrian Assignment selector (Ped Active / No Ped)
+     */
+    function renderPhaseSummaryCards() {
+      const container = document.getElementById('phase-summary-cards');
+      let html = '';
+
+      for (let p = 1; p <= 8; p++) {
+        const info = getPhaseInfo(p);
+        const pData = appState.phases[p];
+        const isActive = pData.active;
+        const isThru = info.type === 'Thru';
+        const headType = pData.ltHeadType || '';
+        const hasPed = pData.hasPed !== false;
+
+        html += `
+          <div class="p-2.5 rounded-xl border transition ${
+            isActive
+              ? 'bg-white border-slate-300 shadow-xs'
+              : 'bg-slate-100/70 border-slate-200 opacity-60'
+          }">
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex items-center gap-2 cursor-pointer select-none flex-1 min-w-0">
+                <span class="w-6 h-6 rounded-lg font-mono text-xs font-extrabold flex items-center justify-center text-white shrink-0 ${
+                  isActive ? (isThru ? 'bg-sky-600' : 'bg-amber-600') : 'bg-slate-400'
+                }">
+                  ${p}
+                </span>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-slate-800 truncate">${info.shortLabel}</div>
+                  ${
+                    isThru
+                      ? `<div class="text-[10px] ${hasPed ? 'text-sky-700 font-semibold' : 'text-slate-500'}">${
+                          hasPed ? 'Through + Ped' : 'Through Only (No Ped)'
+                        }</div>`
+                      : `<div class="text-[10px] ${headType ? 'text-amber-700 font-semibold' : 'text-slate-500'}">${
+                          headType ? LT_HEAD_SHORT[headType] : 'Left Turn'
+                        }</div>`
+                  }
+                </div>
+              </label>
+              <input type="checkbox" ${isActive ? 'checked' : ''} onchange="togglePhaseActive(${p})" class="w-4 h-4 accent-emerald-600 rounded cursor-pointer shrink-0" />
+            </div>
+
+            ${
+              isThru
+                ? `<div class="mt-2 pt-2 border-t border-slate-100">
+                    <select
+                      aria-label="Pedestrian Assignment for Phase ${p}"
+                      ${!isActive ? 'disabled' : ''}
+                      onchange="updateThruPedAssignment(${p}, this.value)"
+                      class="w-full px-2 py-1 text-[11px] font-semibold rounded-lg border border-slate-300 bg-slate-50 text-slate-800 focus:bg-white focus:ring-2 focus:ring-sky-500 outline-none cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <option value="true" ${hasPed ? 'selected' : ''}>Pedestrian Assigned</option>
+                      <option value="false" ${!hasPed ? 'selected' : ''}>No Pedestrian</option>
+                    </select>
+                  </div>`
+                : `<div class="mt-2 pt-2 border-t border-slate-100">
+                    <select
+                      aria-label="Left Turn Head Type for Phase ${p}"
+                      ${!isActive ? 'disabled' : ''}
+                      onchange="updateLeftTurnHeadType(${p}, this.value)"
+                      class="w-full px-2 py-1 text-[11px] font-semibold rounded-lg border border-slate-300 bg-slate-50 text-slate-800 focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <option value="" ${headType === '' ? 'selected' : ''}>Left Turn (Select Type...)</option>
+                      <option value="PPLT" ${headType === 'PPLT' ? 'selected' : ''}>Permissive (PPLT 5-Sec)</option>
+                      <option value="FYA" ${headType === 'FYA' ? 'selected' : ''}>FYA (4-Section)</option>
+                      <option value="Protected" ${headType === 'Protected' ? 'selected' : ''}>Protected-Only</option>
+                    </select>
+                  </div>`
+            }
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+    }
+
+    /**
+     * Update Through-Movement Pedestrian Assignment (true | false)
+     */
+    function updateThruPedAssignment(phaseNum, val) {
+      appState.phases[phaseNum].hasPed = val === 'true';
+      renderPhaseSummaryCards();
+      renderMeasurementsTable();
+      calculateAllTimings(false);
+    }
+
+    /**
+     * Update Left-Turn Signal Head Type ('', 'FYA', 'PPLT', or 'Protected')
+     */
+    function updateLeftTurnHeadType(phaseNum, headType) {
+      appState.phases[phaseNum].ltHeadType = headType;
+      renderIntersectionDiagram();
+      renderPhaseSummaryCards();
+      renderMeasurementsTable();
+      calculateAllTimings(false);
+    }
+
+    /**
+     * Render Measurements Table for Active Phases (Concept Art Page 5)
+     */
+    function renderMeasurementsTable() {
+      const tbody = document.getElementById('measurements-tbody');
+      let html = '';
+      let activeCount = 0;
+
+      for (let p = 1; p <= 8; p++) {
+        const pData = appState.phases[p];
+        if (!pData.active) continue;
+        activeCount++;
+
+        const info = getPhaseInfo(p);
+        const isThru = info.type === 'Thru';
+        const headType = pData.ltHeadType || '';
+        const hasPed = pData.hasPed !== false;
+
+        const subLabelHTML = isThru
+          ? hasPed
+            ? 'Through • <span class="font-semibold text-sky-700">Ped Active</span>'
+            : 'Through • <span class="text-slate-400">No Ped</span>'
+          : headType
+          ? `Left Turn • <span class="font-semibold text-amber-700">${LT_HEAD_SHORT[headType]}</span>`
+          : 'Left Turn';
+
+        html += `
+          <tr class="hover:bg-slate-50/80 transition">
+            <!-- Phase Badge -->
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg font-mono text-xs font-extrabold text-white ${
+                isThru ? 'bg-sky-600' : 'bg-amber-600'
+              }">
+                Φ${p}
+              </span>
+            </td>
+
+            <!-- Approach / Movement -->
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <div class="font-bold text-slate-800 text-xs">${info.fullLabel}</div>
+              <div class="text-[11px] text-slate-500">${subLabelHTML}</div>
+            </td>
+
+            <!-- Posted Speed -->
+            <td class="py-2.5 px-3">
+              <input type="number" step="any" value="${pData.postedSpeed}"
+                oninput="updatePhaseField(${p}, 'postedSpeed', this.value)"
+                class="w-20 px-2.5 py-1.5 text-xs font-mono font-bold bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+            </td>
+
+            <!-- 85th Percentile Speed (Optional) -->
+            <td class="py-2.5 px-3">
+              <input type="number" id="input-speed85-${p}" step="any" value="${pData.speed85}"
+                oninput="updatePhaseField(${p}, 'speed85', this.value)"
+                class="w-20 px-2.5 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+            </td>
+
+            <!-- Grade % -->
+            <td class="py-2.5 px-3">
+              <input type="number" step="any" value="${pData.grade}"
+                oninput="updatePhaseField(${p}, 'grade', this.value)"
+                class="w-20 px-2.5 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+            </td>
+
+            <!-- Left Width W (ft) -->
+            <td class="py-2.5 px-3">
+              <input type="number" step="any" value="${pData.leftWidth ?? ''}"
+                oninput="updatePhaseField(${p}, 'leftWidth', this.value)"
+                class="w-20 px-2.5 py-1.5 text-xs font-mono font-bold bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+            </td>
+
+            <!-- Thru Width W (ft) -->
+            <td class="py-2.5 px-3">
+              ${
+                isThru
+                  ? `<input type="number" step="any" value="${pData.width ?? ''}"
+                      oninput="updatePhaseField(${p}, 'width', this.value)"
+                      class="w-20 px-2.5 py-1.5 text-xs font-mono font-bold bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />`
+                  : `<span class="text-xs text-slate-400 italic">N/A (Left)</span>`
+              }
+            </td>
+
+            <!-- Crosswalk Width (ft) -->
+            <td class="py-2.5 px-3">
+              ${
+                isThru
+                  ? hasPed
+                    ? `<input type="number" step="any" value="${pData.pedWidth}"
+                        oninput="updatePhaseField(${p}, 'pedWidth', this.value)"
+                        class="w-20 px-2.5 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />`
+                    : `<span class="text-xs text-slate-400 italic">No Ped</span>`
+                  : `<span class="text-xs text-slate-400 italic">N/A (Left)</span>`
+              }
+            </td>
+
+            <!-- Ped Walk Speed (ft/s) -->
+            <td class="py-2.5 px-3">
+              ${
+                isThru
+                  ? hasPed
+                    ? `<input type="number" step="any" value="${pData.pedSpeed}"
+                        oninput="updatePhaseField(${p}, 'pedSpeed', this.value)"
+                        class="w-18 px-2 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />`
+                    : `<span class="text-xs text-slate-400 italic">—</span>`
+                  : `<span class="text-xs text-slate-400 italic">—</span>`
+              }
+            </td>
+
+            <!-- Detector Length (ft) -->
+            <td class="py-2.5 px-3">
+              <input type="number" step="any" value="${pData.detLength}"
+                oninput="updatePhaseField(${p}, 'detLength', this.value)"
+                class="w-20 px-2.5 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+            </td>
+          </tr>
+        `;
+      }
+
+      if (activeCount === 0) {
+        html = `
+          <tr>
+            <td colspan="10" class="py-8 text-center text-sm text-slate-500">
+              No phases are currently active. Toggle checkboxes on the intersection diagram above to activate movements.
+            </td>
+          </tr>
+        `;
+      }
+
+      tbody.innerHTML = html;
+    }
+
+    function updatePhaseField(phaseNum, field, value) {
+      if (field === 'permLeft') {
+        appState.phases[phaseNum][field] = Boolean(value);
+      } else {
+        appState.phases[phaseNum][field] = value === '' ? '' : parseFloat(value);
+      }
+      handleInputChange();
+    }
+
+    function applyGlobalPedSpeed() {
+      const globalSpeed = parseFloat(document.getElementById('var-ped-speed').value) || 4.0;
+      for (let p = 1; p <= 8; p++) {
+        appState.phases[p].pedSpeed = globalSpeed;
+      }
+      renderMeasurementsTable();
+      handleInputChange();
+    }
+
+    function setGlobalPedSpeed(val) {
+      document.getElementById('var-ped-speed').value = val.toFixed(1);
+      applyGlobalPedSpeed();
+    }
+
+    function resetVariablesToDefaults() {
+      document.getElementById('var-lt-speed').value = 20;
+      document.getElementById('var-veh-len').value = 20;
+      document.getElementById('var-reaction-time').value = 1.0;
+      document.getElementById('var-decel-rate').value = 10;
+      document.getElementById('var-ped-speed').value = 4.0;
+      applyGlobalPedSpeed();
+      showToast('Restored UDOT 2017 default calculation variables.');
+    }
+
+    function handleInputChange() {
+      calculateAllTimings(false);
+    }
+
+    /**
+     * =========================================================================
+     * CORE UDOT 2017 SIGNAL TIMING CALCULATION ENGINE
+     * =========================================================================
+     * Implements Equations 1, 2, 3, 4, and 7 from UDOT Guidelines (Sept 2017)
+     */
+    function calculateAllTimings(manualTrigger = false) {
+      const vLT = parseFloat(document.getElementById('var-lt-speed').value) || 20;
+      const L = parseFloat(document.getElementById('var-veh-len').value) || 20;
+      const t = parseFloat(document.getElementById('var-reaction-time').value) || 1.0;
+      const a = parseFloat(document.getElementById('var-decel-rate').value) || 10;
+
+      const results = {};
+
+      for (let p = 1; p <= 8; p++) {
+        const pData = appState.phases[p];
+        const info = getPhaseInfo(p);
+
+        if (!pData.active) {
+          results[p] = { active: false, info };
+          continue;
+        }
+
+        const isThru = info.type === 'Thru';
+        const hasPed = pData.hasPed !== false;
+        const hasPosted = pData.postedSpeed !== '' && !isNaN(Number(pData.postedSpeed)) && Number(pData.postedSpeed) > 0;
+        const posted = hasPosted ? Number(pData.postedSpeed) : 0;
+        const has85 = pData.speed85 !== '' && !isNaN(Number(pData.speed85)) && Number(pData.speed85) > 0;
+        const speed85 = has85 ? Number(pData.speed85) : null;
+        const gradePct = pData.grade !== '' && !isNaN(Number(pData.grade)) ? Number(pData.grade) : 0;
+        const g = gradePct / 100.0;
+        const hasThruW = pData.width !== '' && !isNaN(Number(pData.width)) && Number(pData.width) > 0;
+        const thruW = hasThruW ? Number(pData.width) : 0;
+        const hasLeftW = pData.leftWidth !== '' && !isNaN(Number(pData.leftWidth)) && Number(pData.leftWidth) > 0;
+        const leftW = hasLeftW ? Number(pData.leftWidth) : 0;
+        const hasPedW = pData.pedWidth !== '' && !isNaN(Number(pData.pedWidth)) && Number(pData.pedWidth) > 0;
+        const pedW = hasPedW ? Number(pData.pedWidth) : 0;
+        const globalPedSpeed = parseFloat(document.getElementById('var-ped-speed').value) || 4.0;
+        const pws = pData.pedSpeed !== '' && !isNaN(Number(pData.pedSpeed)) && Number(pData.pedSpeed) > 0 ? Number(pData.pedSpeed) : globalPedSpeed;
+        const Ld = pData.detLength !== '' && !isNaN(Number(pData.detLength)) && Number(pData.detLength) > 0 ? Number(pData.detLength) : 0;
+
+        // ---------------------------------------------------------------------
+        // 1. YELLOW CHANGE INTERVAL (Equation 1, UDOT Page 4)
+        //    Defaults to 3.0s minimum when speed inputs are blank.
+        //    For Thru phases with a permissive Left Width entered, compute both
+        //    Thru Yellow (v = max(85th%, Posted+7)) and Left Yellow (v = Posted-5)
+        //    and take the more conservative (larger) value.
+        // ---------------------------------------------------------------------
+        let vYellow = 0;
+        let rawY = 0;
+        let roundedY = 3.0;
+        let auditNote = [];
+
+        if (hasPosted || has85) {
+          const denomY = Math.max(1, 2 * a + 64.4 * g);
+          if (isThru) {
+            const vYellowThru = has85 ? Math.max(speed85, posted + 7) : posted + 7;
+            const rawYThru = t + (1.47 * vYellowThru) / denomY;
+            vYellow = vYellowThru;
+            rawY = rawYThru;
+
+            if (hasLeftW && hasPosted) {
+              const vYellowLeft = Math.max(15, posted - 5);
+              const rawYLeft = t + (1.47 * vYellowLeft) / denomY;
+              if (rawYLeft > rawYThru) {
+                vYellow = vYellowLeft;
+                rawY = rawYLeft;
+                auditNote.push(`Permissive LT Yellow governing (${rawYLeft.toFixed(2)}s vs Thru ${rawYThru.toFixed(2)}s)`);
+              }
+            }
+          } else {
+            vYellow = Math.max(15, posted - 5);
+            rawY = t + (1.47 * vYellow) / denomY;
+          }
+          roundedY = Math.max(3.0, ceilTenth(rawY));
+        }
+
+        // Maximum yellow is 6.0s; excess is recorded in YC Over 6 and added to Red Clearance
+        let yellowChange = roundedY;
+        let ycOver6 = 0.0;
+        if (roundedY > 6.0) {
+          yellowChange = 6.0;
+          ycOver6 = Math.round((roundedY - 6.0) * 10) / 10;
+        }
+
+        // ---------------------------------------------------------------------
+        // 2. RED CLEARANCE INTERVAL (Equations 2 & 3, UDOT Pages 6-8)
+        //    Defaults to 1.5s minimum when width/speed inputs are blank.
+        //    For Thru phases: evaluates Eq. 2 using Thru Width (if entered) AND
+        //    Eq. 3 using Left Width @ v_LT (if entered for permissive green-ball
+        //    left turns), selecting the more conservative (higher) result.
+        // ---------------------------------------------------------------------
+        let vRed = 0;
+        let rawR = 0;
+
+        if (isThru) {
+          const canCalcThruR = hasThruW && (hasPosted || has85);
+          const canCalcLeftR = hasLeftW;
+
+          if (canCalcThruR || canCalcLeftR) {
+            let rawRThru = -Infinity;
+            let vRedThru = 0;
+            if (canCalcThruR) {
+              vRedThru = has85 && hasPosted ? Math.min(speed85, posted) : (has85 ? speed85 : posted);
+              rawRThru = (thruW + L) / (1.47 * vRedThru) - 1.0;
+            }
+
+            let rawRLeft = -Infinity;
+            if (canCalcLeftR) {
+              rawRLeft = leftW / (1.47 * vLT) - 1.0;
+            }
+
+            if (rawRLeft >= rawRThru) {
+              rawR = rawRLeft;
+              vRed = vLT;
+              if (canCalcThruR) {
+                auditNote.push(`Permissive LT Red governing (W_L=${leftW}ft @ ${vLT}mph → ${ceilTenth(Math.max(1.5, rawRLeft)).toFixed(1)}s vs Thru ${ceilTenth(Math.max(1.5, rawRThru)).toFixed(1)}s)`);
+              } else {
+                auditNote.push(`Permissive LT Red (W_L=${leftW}ft @ ${vLT}mph)`);
+              }
+            } else {
+              rawR = rawRThru;
+              vRed = vRedThru;
+              if (canCalcLeftR) {
+                auditNote.push(`Thru Red governing (${ceilTenth(Math.max(1.5, rawRThru)).toFixed(1)}s vs Perm LT ${ceilTenth(Math.max(1.5, rawRLeft)).toFixed(1)}s)`);
+              }
+            }
+          } else {
+            auditNote.push('Baseline minimums (Y=3.0s, R=1.5s) applied');
+          }
+        } else {
+          // Dedicated Left-Turn Phase (1, 3, 5, 7) uses Left Width (or legacy width fallback)
+          const effLeftW = hasLeftW ? leftW : thruW;
+          if (effLeftW > 0) {
+            vRed = vLT;
+            rawR = effLeftW / (1.47 * vRed) - 1.0;
+          } else {
+            auditNote.push('Baseline minimums (Y=3.0s, R=1.5s) applied');
+          }
+        }
+
+        const baseRed = Math.max(1.5, ceilTenth(rawR));
+        const redClear = Math.round((baseRed + ycOver6) * 10) / 10;
+        if (ycOver6 > 0) {
+          auditNote.push(`+${ycOver6.toFixed(1)}s YC Over 6 added to Red`);
+        }
+
+        // ---------------------------------------------------------------------
+        // 3. PEDESTRIAN CLEARANCE INTERVAL (Equation 4, UDOT Page 10-11)
+        //    PC = (W_ped / pws) - (Y + R)
+        // ---------------------------------------------------------------------
+        let rawPC = null;
+        let pedClear = null;
+        if (isThru && hasPed && pedW > 0) {
+          rawPC = pedW / pws - (yellowChange + redClear);
+          pedClear = Math.max(7, ceilWhole(rawPC));
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. VEHICLE EXTENSION / PASSAGE TIME (Equation 7, UDOT Page 12-14)
+        //    PT = MAH - (L + Ld) / (1.47 * Va)
+        // ---------------------------------------------------------------------
+        const mah = 3.0 + (gradePct > 0 ? 0.1 * gradePct : 0);
+        const effPosted = hasPosted ? posted : 25;
+        const va = isThru ? 0.88 * (effPosted + 7) : vLT;
+        const rawPT = mah - (L + Ld) / (1.47 * va);
+        const vehExt = Math.max(0.5, Math.round(rawPT * 10) / 10);
+
+        results[p] = {
+          active: true,
+          info,
+          vYellow,
+          rawY,
+          yellowChange,
+          ycOver6,
+          vRed,
+          rawR,
+          redClear,
+          rawPC,
+          pedClear,
+          vehExt,
+          auditNote: auditNote.join('; ') || 'Standard UDOT Eq. 1–4',
+        };
+      }
+
+      appState.results = results;
+      computeFinalControllerTimings();
+      renderTimingTables();
+      renderFinalTimingTables();
+      renderFinalProgrammingNotes();
+      renderTimingBarChart();
+      renderAuditLog();
+
+      if (manualTrigger) {
+        showToast('Signal timing parameters recalculated.');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * SECTION 5 ENGINE: FINAL CONTROLLER PROGRAMMING TIMINGS
+     * =========================================================================
+     * Applies permissive left-turn clearance rules to through phases:
+     *  - FYA (4-Section): Opposing through phase (1<->2, 3<->4, 5<->6, 7<->8)
+     *    must have Yellow Change and Red Clear >= the FYA left-turn phase's
+     *    calculated Yellow Change and Red Clear, because the FYA permissive
+     *    indication is driven concurrently by the opposing through phase.
+     *  - PPLT (5-Section): Adjacent through phase (1<->6, 5<->2, 3<->8, 7<->4)
+     *    must have Yellow Change and Red Clear >= the PPLT left-turn phase's
+     *    calculated Yellow Change and Red Clear, because the permissive ball/arrow
+     *    terminates simultaneously with the adjacent through phase.
+     *  - Protected-Only: No through-phase override required.
+     *  - Left-turn phases (1, 3, 5, 7) always retain their own specific calculated
+     *    values for protected operation.
+     */
+    function computeFinalControllerTimings() {
+      const finalResults = {};
+      const notes = [];
+
+      // Clone raw calculated results as baseline for Final Controller Programming
+      for (let p = 1; p <= 8; p++) {
+        const raw = appState.results[p];
+        if (!raw || !raw.active) {
+          finalResults[p] = { active: false, info: getPhaseInfo(p) };
+          continue;
+        }
+        finalResults[p] = {
+          ...raw,
+          finalYellow: raw.yellowChange,
+          finalYcOver6: raw.ycOver6,
+          finalRed: raw.redClear,
+          finalVehExt: raw.vehExt,
+          finalPedClear: raw.pedClear,
+          yellowOverriddenBy: [],
+          redOverriddenBy: [],
+          pedAdjusted: false,
+        };
+      }
+
+      // Evaluate each active Left-Turn Phase (1, 3, 5, 7)
+      const leftPhases = [1, 3, 5, 7];
+      leftPhases.forEach((ltPhase) => {
+        const ltRes = appState.results[ltPhase];
+        if (!ltRes || !ltRes.active) return;
+
+        const pData = appState.phases[ltPhase];
+        const headType = pData.ltHeadType || '';
+        const ltInfo = getPhaseInfo(ltPhase);
+
+        if (headType === 'FYA') {
+          // FYA governs the OPPOSING through phase (1->2, 3->4, 5->6, 7->8)
+          const targetThru = ltInfo.opposingThruPhase;
+          const thruFinal = finalResults[targetThru];
+
+          if (thruFinal && thruFinal.active) {
+            let yChanged = false;
+            let rChanged = false;
+
+            if (ltRes.yellowChange > thruFinal.finalYellow) {
+              thruFinal.finalYellow = ltRes.yellowChange;
+              thruFinal.finalYcOver6 = Math.max(thruFinal.finalYcOver6, ltRes.ycOver6);
+              thruFinal.yellowOverriddenBy.push(`Φ${ltPhase} FYA`);
+              yChanged = true;
+            }
+            if (ltRes.redClear > thruFinal.finalRed) {
+              thruFinal.finalRed = ltRes.redClear;
+              thruFinal.redOverriddenBy.push(`Φ${ltPhase} FYA`);
+              rChanged = true;
+            }
+
+            const comparisonText =
+              yChanged || rChanged
+                ? `updated Φ${targetThru} (${thruFinal.info.shortLabel}) to Y=${thruFinal.finalYellow.toFixed(1)}s, R=${thruFinal.finalRed.toFixed(1)}s`
+                : `Φ${targetThru} (${thruFinal.info.shortLabel}) already meets or exceeds Φ${ltPhase} requirements (Y=${thruFinal.finalYellow.toFixed(1)}s, R=${thruFinal.finalRed.toFixed(1)}s)`;
+
+            notes.push({
+              type: 'FYA',
+              ltPhase,
+              targetThru,
+              text: `<strong>Φ${ltPhase} (${ltInfo.shortLabel}) — FYA (4-Section):</strong> Paired with opposing through <strong>Φ${targetThru} (${thruFinal.info.shortLabel})</strong>. Because the flashing yellow arrow operates concurrently with opposing Φ${targetThru}, ${comparisonText} so permissive left-turning vehicles can safely clear the intersection. Protected Φ${ltPhase} retains its own calculated values (Y=${ltRes.yellowChange.toFixed(1)}s, R=${ltRes.redClear.toFixed(1)}s).`,
+            });
+          } else {
+            notes.push({
+              type: 'FYA',
+              ltPhase,
+              targetThru,
+              text: `<strong>Φ${ltPhase} (${ltInfo.shortLabel}) — FYA (4-Section):</strong> Opposing through Φ${targetThru} is currently inactive; Φ${ltPhase} retains its calculated values (Y=${ltRes.yellowChange.toFixed(1)}s, R=${ltRes.redClear.toFixed(1)}s).`,
+            });
+          }
+        } else if (headType === 'PPLT') {
+          // PPLT (5-Section) governs the ADJACENT through phase on the same approach (1->6, 5->2, 3->8, 7->4)
+          const targetThru = ltInfo.adjacentThruPhase;
+          const thruFinal = finalResults[targetThru];
+
+          if (thruFinal && thruFinal.active) {
+            let yChanged = false;
+            let rChanged = false;
+
+            if (ltRes.yellowChange > thruFinal.finalYellow) {
+              thruFinal.finalYellow = ltRes.yellowChange;
+              thruFinal.finalYcOver6 = Math.max(thruFinal.finalYcOver6, ltRes.ycOver6);
+              thruFinal.yellowOverriddenBy.push(`Φ${ltPhase} Perm`);
+              yChanged = true;
+            }
+            if (ltRes.redClear > thruFinal.finalRed) {
+              thruFinal.finalRed = ltRes.redClear;
+              thruFinal.redOverriddenBy.push(`Φ${ltPhase} Perm`);
+              rChanged = true;
+            }
+
+            const comparisonText =
+              yChanged || rChanged
+                ? `updated Φ${targetThru} (${thruFinal.info.shortLabel}) to Y=${thruFinal.finalYellow.toFixed(1)}s, R=${thruFinal.finalRed.toFixed(1)}s`
+                : `Φ${targetThru} (${thruFinal.info.shortLabel}) already meets or exceeds Φ${ltPhase} requirements (Y=${thruFinal.finalYellow.toFixed(1)}s, R=${thruFinal.finalRed.toFixed(1)}s)`;
+
+            notes.push({
+              type: 'Permissive',
+              ltPhase,
+              targetThru,
+              text: `<strong>Φ${ltPhase} (${ltInfo.shortLabel}) — Permissive / PPLT (5-Section):</strong> Paired with adjacent through <strong>Φ${targetThru} (${thruFinal.info.shortLabel})</strong>. When permissive left turns operate without the protected arrow active, clearance terminates with adjacent Φ${targetThru}; therefore, ${comparisonText}. Protected Φ${ltPhase} retains its own calculated values (Y=${ltRes.yellowChange.toFixed(1)}s, R=${ltRes.redClear.toFixed(1)}s).`,
+            });
+          } else {
+            notes.push({
+              type: 'Permissive',
+              ltPhase,
+              targetThru,
+              text: `<strong>Φ${ltPhase} (${ltInfo.shortLabel}) — Permissive / PPLT (5-Section):</strong> Adjacent through Φ${targetThru} is currently inactive; Φ${ltPhase} retains its calculated values (Y=${ltRes.yellowChange.toFixed(1)}s, R=${ltRes.redClear.toFixed(1)}s).`,
+            });
+          }
+        } else if (headType === 'Protected') {
+          // Protected-Only
+          notes.push({
+            type: 'Protected',
+            ltPhase,
+            targetThru: null,
+            text: `<strong>Φ${ltPhase} (${ltInfo.shortLabel}) — Protected-Only:</strong> No permissive left-turn display is active on this approach. Both Φ${ltPhase} and its opposing/adjacent through phases use their individual calculated Yellow and Red clearance intervals.`,
+          });
+        } else {
+          // Default / Unassigned Left Turn Head Type
+          notes.push({
+            type: 'Unassigned',
+            ltPhase,
+            targetThru: null,
+            text: `<strong>Φ${ltPhase} (${ltInfo.shortLabel}) — Left Turn (Type Not Selected):</strong> Select <em>Permissive (PPLT 5-Sec)</em>, <em>FYA (4-Section)</em>, or <em>Protected-Only</em> under <strong>Phase Assignment &amp; Left-Turn Head Type</strong> to apply any required permissive clearance overrides to through phases.`,
+          });
+        }
+      });
+
+      // Re-verify Pedestrian Clearance on through phases if Final Yellow + Final Red increased (UDOT Eq. 4)
+      [2, 4, 6, 8].forEach((thruPhase) => {
+        const fRes = finalResults[thruPhase];
+        const pData = appState.phases[thruPhase];
+        const hasPed = pData.hasPed !== false;
+        if (!fRes || !fRes.active || !hasPed || !pData.pedWidth || pData.pedWidth <= 0) return;
+
+        const pws = Math.max(1.0, Number(pData.pedSpeed) || 4.0);
+        const rawFinalPC = pData.pedWidth / pws - (fRes.finalYellow + fRes.finalRed);
+        const recomputedPC = Math.max(7, ceilWhole(rawFinalPC));
+
+        if (recomputedPC !== fRes.pedClear) {
+          fRes.finalPedClear = recomputedPC;
+          fRes.pedAdjusted = true;
+        }
+      });
+
+      appState.finalResults = finalResults;
+      appState.finalNotes = notes;
+    }
+
+    /**
+     * Render Timing Data (1-4) and Timing Data (5-8) Tables (Concept Art Page 6)
+     */
+    function renderTimingTables() {
+      const renderGroup = (phases, tbodyId) => {
+        const tbody = document.getElementById(tbodyId);
+
+        // Update column headers with movement labels
+        phases.forEach((p) => {
+          const info = getPhaseInfo(p);
+          const th = document.getElementById(`th-p${p}`);
+          if (th) {
+            th.innerHTML = `
+              <div class="font-extrabold text-slate-900">Φ ${p}</div>
+              <div class="text-[10px] font-semibold text-slate-500">${info.shortLabel}</div>
+            `;
+          }
+        });
+
+        const rows = [
+          {
+            label: 'Yellow Change (s)',
+            key: 'yellowChange',
+            badgeClass: 'bg-amber-100 text-amber-900 border-amber-300',
+            format: (r) => r.yellowChange.toFixed(1),
+          },
+          {
+            label: 'YC Over 6 (s)',
+            key: 'ycOver6',
+            badgeClass: 'bg-orange-100 text-orange-900 border-orange-300',
+            format: (r) => (r.ycOver6 > 0 ? r.ycOver6.toFixed(1) : '0.0'),
+          },
+          {
+            label: 'Red Clear (s)',
+            key: 'redClear',
+            badgeClass: 'bg-rose-100 text-rose-900 border-rose-300',
+            format: (r) => r.redClear.toFixed(1),
+          },
+          {
+            label: 'Vehicle Extension (s)',
+            key: 'vehExt',
+            badgeClass: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+            format: (r) => r.vehExt.toFixed(1),
+          },
+          {
+            label: 'Ped Clearance (s)',
+            key: 'pedClear',
+            badgeClass: 'bg-sky-100 text-sky-900 border-sky-300',
+            format: (r) => (r.pedClear !== null ? `${r.pedClear}` : '—'),
+          },
+        ];
+
+        let html = '';
+        rows.forEach((row) => {
+          html += `<tr class="hover:bg-slate-50">`;
+          html += `<td class="py-2.5 px-3 text-left font-semibold text-xs text-slate-700 bg-slate-50/60">${row.label}</td>`;
+
+          phases.forEach((p) => {
+            const res = appState.results[p];
+            if (!res || !res.active) {
+              html += `<td class="py-2.5 px-3 text-xs text-slate-300 font-mono">OFF</td>`;
+            } else {
+              const valStr = row.format(res);
+              const isDash = valStr === '—';
+              html += `
+                <td class="py-2.5 px-3">
+                  <span class="inline-block min-w-[3rem] px-2 py-0.5 rounded-md font-mono text-xs font-bold border ${
+                    isDash ? 'bg-slate-50 text-slate-400 border-slate-200' : row.badgeClass
+                  }">
+                    ${valStr}
+                  </span>
+                </td>
+              `;
+            }
+          });
+
+          html += `</tr>`;
+        });
+
+        tbody.innerHTML = html;
+      };
+
+      renderGroup([1, 2, 3, 4], 'timing-table-1-4');
+      renderGroup([5, 6, 7, 8], 'timing-table-5-8');
+    }
+
+    /**
+     * Render Final Controller Programming Timing Tables (1-4 and 5-8)
+     */
+    function renderFinalTimingTables() {
+      const renderGroup = (phases, tbodyId) => {
+        const tbody = document.getElementById(tbodyId);
+
+        phases.forEach((p) => {
+          const info = getPhaseInfo(p);
+          const pData = appState.phases[p];
+          const th = document.getElementById(`final-th-p${p}`);
+          if (th) {
+            const headType = pData.ltHeadType || '';
+            const subTag =
+              info.type === 'Left' && pData.active && headType
+                ? `${info.shortLabel} (${LT_HEAD_SHORT[headType]})`
+                : info.shortLabel;
+            th.innerHTML = `
+              <div class="font-extrabold text-slate-900">Φ ${p}</div>
+              <div class="text-[10px] font-semibold text-slate-500">${subTag}</div>
+            `;
+          }
+        });
+
+        const rows = [
+          {
+            label: 'Yellow Change (s)',
+            badgeClass: 'bg-amber-100 text-amber-900 border-amber-300',
+            overrideClass: 'bg-amber-300 text-slate-950 border-amber-500 ring-2 ring-amber-400/50',
+            format: (r) => r.finalYellow.toFixed(1),
+            getOverrideTag: (r) => (r.yellowOverriddenBy && r.yellowOverriddenBy.length ? r.yellowOverriddenBy.join(', ') : null),
+          },
+          {
+            label: 'YC Over 6 (s)',
+            badgeClass: 'bg-orange-100 text-orange-900 border-orange-300',
+            overrideClass: 'bg-orange-200 text-orange-950 border-orange-400',
+            format: (r) => (r.finalYcOver6 > 0 ? r.finalYcOver6.toFixed(1) : '0.0'),
+            getOverrideTag: () => null,
+          },
+          {
+            label: 'Red Clear (s)',
+            badgeClass: 'bg-rose-100 text-rose-900 border-rose-300',
+            overrideClass: 'bg-rose-300 text-slate-950 border-rose-500 ring-2 ring-rose-400/50',
+            format: (r) => r.finalRed.toFixed(1),
+            getOverrideTag: (r) => (r.redOverriddenBy && r.redOverriddenBy.length ? r.redOverriddenBy.join(', ') : null),
+          },
+          {
+            label: 'Vehicle Extension (s)',
+            badgeClass: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+            overrideClass: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+            format: (r) => r.finalVehExt.toFixed(1),
+            getOverrideTag: () => null,
+          },
+          {
+            label: 'Ped Clearance (s)',
+            badgeClass: 'bg-sky-100 text-sky-900 border-sky-300',
+            overrideClass: 'bg-sky-200 text-sky-950 border-sky-400',
+            format: (r) => (r.finalPedClear !== null ? `${r.finalPedClear}` : '—'),
+            getOverrideTag: (r) => (r.pedAdjusted ? 'Adj. for Y+R' : null),
+          },
+        ];
+
+        let html = '';
+        rows.forEach((row) => {
+          html += `<tr class="hover:bg-slate-50">`;
+          html += `<td class="py-2.5 px-3 text-left font-semibold text-xs text-slate-700 bg-slate-50/60">${row.label}</td>`;
+
+          phases.forEach((p) => {
+            const res = appState.finalResults[p];
+            if (!res || !res.active) {
+              html += `<td class="py-2.5 px-3 text-xs text-slate-300 font-mono">OFF</td>`;
+            } else {
+              const valStr = row.format(res);
+              const isDash = valStr === '—';
+              const overrideTag = row.getOverrideTag(res);
+              html += `
+                <td class="py-2 px-3">
+                  <div class="flex flex-col items-center gap-0.5">
+                    <span class="inline-block min-w-[3rem] px-2 py-0.5 rounded-md font-mono text-xs font-bold border ${
+                      isDash
+                        ? 'bg-slate-50 text-slate-400 border-slate-200'
+                        : overrideTag
+                        ? row.overrideClass
+                        : row.badgeClass
+                    }">
+                      ${valStr}
+                    </span>
+                    ${
+                      overrideTag
+                        ? `<span class="text-[9px] font-bold uppercase tracking-tight text-slate-700 bg-slate-200/80 px-1.5 py-0.2 rounded">${overrideTag}</span>`
+                        : ''
+                    }
+                  </div>
+                </td>
+              `;
+            }
+          });
+
+          html += `</tr>`;
+        });
+
+        tbody.innerHTML = html;
+      };
+
+      renderGroup([1, 2, 3, 4], 'final-timing-table-1-4');
+      renderGroup([5, 6, 7, 8], 'final-timing-table-5-8');
+    }
+
+    /**
+     * Render Dynamic Notes at the bottom of the Final Controller Programming Tables
+     */
+    function renderFinalProgrammingNotes() {
+      const container = document.getElementById('final-programming-notes');
+      const notes = appState.finalNotes || [];
+
+      if (notes.length === 0) {
+        container.innerHTML = `
+          <div class="font-bold text-slate-800 flex items-center gap-1.5">
+            <span>Controller Programming Note:</span>
+          </div>
+          <p class="text-slate-600">No active left-turn phases (Φ1, Φ3, Φ5, Φ7) are enabled. All active through phases use their standard calculated clearance intervals.</p>
+        `;
+        return;
+      }
+
+      const itemsHTML = notes
+        .map((n) => {
+          const badgeColors =
+            n.type === 'FYA'
+              ? 'bg-amber-100 text-amber-900 border-amber-300'
+              : n.type === 'Permissive'
+              ? 'bg-purple-100 text-purple-900 border-purple-300'
+              : n.type === 'Protected'
+              ? 'bg-slate-200 text-slate-800 border-slate-300'
+              : 'bg-slate-100 text-slate-600 border-slate-300';
+          return `
+            <li class="flex items-start gap-2 leading-relaxed">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold border shrink-0 mt-0.5 ${badgeColors}">${n.type}</span>
+              <span>${n.text}</span>
+            </li>
+          `;
+        })
+        .join('');
+
+      container.innerHTML = `
+        <div class="font-bold text-slate-900 flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-emerald-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>Permissive Left-Turn Clearance Programming Notes (Active Left-Turn Heads):</span>
+        </div>
+        <ul class="space-y-1.5 text-slate-700">
+          ${itemsHTML}
+        </ul>
+      `;
+    }
+
+    /**
+     * Render Horizontal Stacked / Grouped Visual Bar Chart for Final Programmed Phases
+     */
+    function renderTimingBarChart() {
+      const container = document.getElementById('timing-bar-chart');
+      let maxTotal = 25; // Dynamic scale baseline
+
+      for (let p = 1; p <= 8; p++) {
+        const r = appState.finalResults[p];
+        if (r && r.active) {
+          const span = Math.max(r.finalYellow + r.finalRed + (r.finalPedClear || 0), 10);
+          if (span > maxTotal) maxTotal = span;
+        }
+      }
+
+      let html = '';
+      let hasAny = false;
+
+      for (let p = 1; p <= 8; p++) {
+        const r = appState.finalResults[p];
+        if (!r || !r.active) continue;
+        hasAny = true;
+
+        const yPct = (r.finalYellow / maxTotal) * 100;
+        const rPct = (r.finalRed / maxTotal) * 100;
+        const extPct = (r.finalVehExt / maxTotal) * 100;
+        const pedPct = r.finalPedClear ? (r.finalPedClear / maxTotal) * 100 : 0;
+
+        html += `
+          <div class="grid grid-cols-12 items-center gap-3">
+            <div class="col-span-3 sm:col-span-2 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-md font-mono text-xs font-extrabold text-white flex items-center justify-center ${
+                r.info.type === 'Thru' ? 'bg-sky-600' : 'bg-amber-600'
+              }">Φ${p}</span>
+              <span class="text-xs font-bold text-slate-700 truncate">${r.info.shortLabel}</span>
+            </div>
+
+            <div class="col-span-9 sm:col-span-10 bg-white border border-slate-200 rounded-lg p-1.5 flex items-center gap-1 overflow-hidden">
+              <!-- Yellow Bar -->
+              <div style="width: ${Math.max(yPct, 5)}%" class="h-5 bg-amber-400 rounded text-[10px] font-mono font-bold text-slate-950 flex items-center justify-center px-1 transition-all" title="Final Yellow Change: ${r.finalYellow.toFixed(1)}s">
+                ${r.finalYellow.toFixed(1)}s
+              </div>
+              <!-- Red Bar -->
+              <div style="width: ${Math.max(rPct, 5)}%" class="h-5 bg-rose-500 rounded text-[10px] font-mono font-bold text-white flex items-center justify-center px-1 transition-all" title="Final Red Clearance: ${r.finalRed.toFixed(1)}s">
+                ${r.finalRed.toFixed(1)}s
+              </div>
+              <!-- Veh Ext Bar -->
+              <div style="width: ${Math.max(extPct, 5)}%" class="h-5 bg-emerald-500 rounded text-[10px] font-mono font-bold text-white flex items-center justify-center px-1 transition-all" title="Vehicle Extension: ${r.finalVehExt.toFixed(1)}s">
+                ${r.finalVehExt.toFixed(1)}s
+              </div>
+              <!-- Ped Clearance Bar (if Thru with Ped) -->
+              ${
+                r.finalPedClear !== null
+                  ? `<div style="width: ${Math.max(pedPct, 7)}%" class="h-5 bg-sky-500 rounded text-[10px] font-mono font-bold text-white flex items-center justify-center px-1 transition-all" title="Final Ped Clearance: ${r.finalPedClear}s">
+                      Ped ${r.finalPedClear}s
+                    </div>`
+                  : ''
+              }
+            </div>
+          </div>
+        `;
+      }
+
+      if (!hasAny) {
+        html = `<p class="text-xs text-slate-500 text-center py-4">Activate at least one phase to view timing chart.</p>`;
+      }
+
+      container.innerHTML = html;
+    }
+
+    /**
+     * Render Formula Verification Audit Log
+     */
+    function renderAuditLog() {
+      const tbody = document.getElementById('audit-log-tbody');
+      let html = '';
+
+      for (let p = 1; p <= 8; p++) {
+        const r = appState.results[p];
+        if (!r || !r.active) continue;
+
+        html += `
+          <tr class="hover:bg-slate-50">
+            <td class="py-1.5 px-2.5 font-bold text-slate-900">Φ${p} (${r.info.shortLabel})</td>
+            <td class="py-1.5 px-2.5">${r.vYellow.toFixed(1)} mph</td>
+            <td class="py-1.5 px-2.5">${r.rawY.toFixed(3)}s → <strong>${r.yellowChange.toFixed(1)}s</strong></td>
+            <td class="py-1.5 px-2.5">${r.vRed.toFixed(1)} mph</td>
+            <td class="py-1.5 px-2.5">${r.rawR.toFixed(3)}s → <strong>${r.redClear.toFixed(1)}s</strong></td>
+            <td class="py-1.5 px-2.5">${r.rawPC !== null ? `${r.rawPC.toFixed(2)}s → <strong>${r.pedClear}s</strong>` : '—'}</td>
+            <td class="py-1.5 px-2.5 text-slate-500">${r.auditNote}</td>
+          </tr>
+        `;
+      }
+
+      tbody.innerHTML = html;
+    }
+
+    /**
+     * =========================================================================
+     * EXPORT TO PDF (jsPDF + AutoTable with Print Fallback)
+     * =========================================================================
+     */
+    function exportToPDF() {
+      try {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('Opening print dialog for PDF export...');
+          window.print();
+          return;
+        }
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'letter' });
+
+        const signalId = document.getElementById('meta-signal-id').value || 'Unknown';
+        const region = document.getElementById('meta-region').value || '';
+        const city = document.getElementById('meta-city').value || '';
+        const streetMain = document.getElementById('meta-street-main').value || '';
+        const streetCross = document.getElementById('meta-street-cross').value || '';
+        const lat = document.getElementById('meta-lat').value || '';
+        const lng = document.getElementById('meta-lng').value || '';
+        const respTech = document.getElementById('meta-resp-tech').value || '';
+        const trmTech = document.getElementById('meta-trm-tech').value || '';
+        const trmDate = document.getElementById('meta-trm-date').value || new Date().toISOString().slice(0, 10);
+        const notes = document.getElementById('meta-notes').value || '';
+
+        // Header Banner
+        doc.setFillColor(15, 23, 42);
+        doc.rect(36, 32, 540, 44, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(14);
+        doc.text('UDOT TRM — Traffic Signal Timing Record', 48, 52);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(203, 213, 225);
+        doc.text(`Guidelines for Traffic Signal Timing in Utah (2017) • Signal ID: ${signalId} • Phase 2 = ${appState.orientation}`, 48, 66);
+
+        // Location Metadata Table
+        doc.autoTable({
+          startY: 84,
+          theme: 'grid',
+          styles: { fontSize: 8, cellPadding: 4 },
+          headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold' },
+          head: [['Location & Record Identification', '', '', '']],
+          body: [
+            ['Signal ID:', signalId, 'Region / City:', `${region} — ${city}`],
+            ['Main Street:', streetMain, 'Cross Street:', streetCross],
+            ['Coordinates:', `${lat}, ${lng}`, 'TRM Date:', trmDate],
+            ['Resp Tech:', respTech, 'TRM Tech:', trmTech],
+            ['Notes:', { content: notes, colSpan: 3 }],
+          ],
+          margin: { left: 36, right: 36 },
+        });
+
+        // Timing Data (1-4) — Raw Calculated
+        const buildRawTimingBody = (phases) => {
+          const paramDefs = [
+            {
+              label: 'Movement / Head Type',
+              fn: (r, p) => {
+                if (!r.active) return 'Inactive';
+                const ht = appState.phases[p].ltHeadType || '';
+                return r.info.type === 'Left' && ht
+                  ? `${r.info.shortLabel} (${LT_HEAD_SHORT[ht]})`
+                  : r.info.shortLabel;
+              },
+            },
+            { label: 'Yellow Change (s)', fn: (r) => (r.active ? r.yellowChange.toFixed(1) : '—') },
+            { label: 'YC Over 6 (s)', fn: (r) => (r.active ? r.ycOver6.toFixed(1) : '—') },
+            { label: 'Red Clear (s)', fn: (r) => (r.active ? r.redClear.toFixed(1) : '—') },
+            { label: 'Vehicle Extension (s)', fn: (r) => (r.active ? r.vehExt.toFixed(1) : '—') },
+            { label: 'Ped Clearance (s)', fn: (r) => (r.active && r.pedClear !== null ? `${r.pedClear}` : '—') },
+          ];
+          return paramDefs.map((def) => [def.label, ...phases.map((p) => def.fn(appState.results[p], p))]);
+        };
+
+        doc.autoTable({
+          startY: doc.lastAutoTable.finalY + 12,
+          theme: 'grid',
+          styles: { fontSize: 8.5, cellPadding: 4, halign: 'center' },
+          columnStyles: { 0: { halign: 'left', fontStyle: 'bold', fillColor: [248, 250, 252] } },
+          headStyles: { fillColor: [51, 65, 85], textColor: [255, 255, 255], fontStyle: 'bold' },
+          head: [['Calculated Timing Data (Φ 1–4)', 'Phase 1', 'Phase 2', 'Phase 3', 'Phase 4']],
+          body: buildRawTimingBody([1, 2, 3, 4]),
+          margin: { left: 36, right: 36 },
+        });
+
+        // Timing Data (5-8) — Raw Calculated
+        doc.autoTable({
+          startY: doc.lastAutoTable.finalY + 10,
+          theme: 'grid',
+          styles: { fontSize: 8.5, cellPadding: 4, halign: 'center' },
+          columnStyles: { 0: { halign: 'left', fontStyle: 'bold', fillColor: [248, 250, 252] } },
+          headStyles: { fillColor: [51, 65, 85], textColor: [255, 255, 255], fontStyle: 'bold' },
+          head: [['Calculated Timing Data (Φ 5–8)', 'Phase 5', 'Phase 6', 'Phase 7', 'Phase 8']],
+          body: buildRawTimingBody([5, 6, 7, 8]),
+          margin: { left: 36, right: 36 },
+        });
+
+        // Final Controller Programming Timing Data (1-4 & 5-8)
+        const buildFinalTimingBody = (phases) => {
+          const paramDefs = [
+            {
+              label: 'Movement / Head Type',
+              fn: (r, p) => {
+                if (!r.active) return 'Inactive';
+                const ht = appState.phases[p].ltHeadType || '';
+                return r.info.type === 'Left' && ht
+                  ? `${r.info.shortLabel} (${LT_HEAD_SHORT[ht]})`
+                  : r.info.shortLabel;
+              },
+            },
+            {
+              label: 'Final Yellow Change (s)',
+              fn: (r) => {
+                if (!r.active) return '—';
+                const tag = r.yellowOverriddenBy && r.yellowOverriddenBy.length ? ` [${r.yellowOverriddenBy.join(',')}]` : '';
+                return `${r.finalYellow.toFixed(1)}${tag}`;
+              },
+            },
+            { label: 'Final YC Over 6 (s)', fn: (r) => (r.active ? r.finalYcOver6.toFixed(1) : '—') },
+            {
+              label: 'Final Red Clear (s)',
+              fn: (r) => {
+                if (!r.active) return '—';
+                const tag = r.redOverriddenBy && r.redOverriddenBy.length ? ` [${r.redOverriddenBy.join(',')}]` : '';
+                return `${r.finalRed.toFixed(1)}${tag}`;
+              },
+            },
+            { label: 'Vehicle Extension (s)', fn: (r) => (r.active ? r.finalVehExt.toFixed(1) : '—') },
+            { label: 'Final Ped Clearance (s)', fn: (r) => (r.active && r.finalPedClear !== null ? `${r.finalPedClear}` : '—') },
+          ];
+          return paramDefs.map((def) => [def.label, ...phases.map((p) => def.fn(appState.finalResults[p], p))]);
+        };
+
+        doc.autoTable({
+          startY: doc.lastAutoTable.finalY + 12,
+          theme: 'grid',
+          styles: { fontSize: 8.5, cellPadding: 4, halign: 'center' },
+          columnStyles: { 0: { halign: 'left', fontStyle: 'bold', fillColor: [236, 253, 245] } },
+          headStyles: { fillColor: [6, 78, 59], textColor: [255, 255, 255], fontStyle: 'bold' },
+          head: [['FINAL Controller Timing (Φ 1–4)', 'Phase 1', 'Phase 2', 'Phase 3', 'Phase 4']],
+          body: buildFinalTimingBody([1, 2, 3, 4]),
+          margin: { left: 36, right: 36 },
+        });
+
+        doc.autoTable({
+          startY: doc.lastAutoTable.finalY + 10,
+          theme: 'grid',
+          styles: { fontSize: 8.5, cellPadding: 4, halign: 'center' },
+          columnStyles: { 0: { halign: 'left', fontStyle: 'bold', fillColor: [236, 253, 245] } },
+          headStyles: { fillColor: [6, 78, 59], textColor: [255, 255, 255], fontStyle: 'bold' },
+          head: [['FINAL Controller Timing (Φ 5–8)', 'Phase 5', 'Phase 6', 'Phase 7', 'Phase 8']],
+          body: buildFinalTimingBody([5, 6, 7, 8]),
+          margin: { left: 36, right: 36 },
+        });
+
+        // Permissive Left-Turn Programming Notes in PDF
+        if (appState.finalNotes && appState.finalNotes.length > 0) {
+          const plainNotes = appState.finalNotes.map((n) => [n.text.replace(/<[^>]+>/g, '')]);
+          doc.autoTable({
+            startY: doc.lastAutoTable.finalY + 10,
+            theme: 'plain',
+            styles: { fontSize: 7.5, cellPadding: 3, textColor: [51, 65, 85] },
+            headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold', fontSize: 8 },
+            head: [['Permissive Left-Turn Clearance Notes']],
+            body: plainNotes,
+            margin: { left: 36, right: 36 },
+          });
+        }
+
+        // Input Measurements Summary Table
+        const measBody = [];
+        for (let p = 1; p <= 8; p++) {
+          const pData = appState.phases[p];
+          if (!pData.active) continue;
+          const info = getPhaseInfo(p);
+          const ht = pData.ltHeadType || '';
+          const hasPed = pData.hasPed !== false;
+          measBody.push([
+            `Φ ${p}`,
+            info.type === 'Left' && ht
+              ? `${info.fullLabel} (${LT_HEAD_SHORT[ht]})`
+              : info.type === 'Thru'
+              ? `${info.fullLabel} (${hasPed ? 'Ped' : 'No Ped'})`
+              : info.fullLabel,
+            pData.postedSpeed ? `${pData.postedSpeed} mph` : '—',
+            pData.speed85 ? `${pData.speed85} mph` : (pData.postedSpeed ? `${Number(pData.postedSpeed) + 7} (est)` : '—'),
+            pData.grade !== '' ? `${pData.grade}%` : '0%',
+            pData.leftWidth ? `${pData.leftWidth} ft` : '—',
+            info.type === 'Thru' && pData.width ? `${pData.width} ft` : (info.type === 'Thru' ? '—' : 'N/A'),
+            info.type === 'Thru' ? (hasPed ? (pData.pedWidth ? `${pData.pedWidth} ft` : '—') : 'No Ped') : 'N/A',
+            info.type === 'Thru' ? (hasPed ? (pData.pedSpeed ? `${pData.pedSpeed} fps` : '—') : '—') : 'N/A',
+          ]);
+        }
+
+        doc.autoTable({
+          startY: doc.lastAutoTable.finalY + 12,
+          theme: 'striped',
+          styles: { fontSize: 7.5, cellPadding: 3.5, halign: 'center' },
+          columnStyles: { 1: { halign: 'left' } },
+          headStyles: { fillColor: [71, 85, 105], textColor: [255, 255, 255], fontStyle: 'bold' },
+          head: [['Phase', 'Movement / Head', 'Posted Spd', '85th Spd', 'Grade', 'Left W', 'Thru W', 'Ped Width', 'Ped Speed']],
+          body: measBody,
+          margin: { left: 36, right: 36 },
+        });
+
+        doc.save(`UDOT_TRM_${signalId}_${trmDate}.pdf`);
+        showToast(`Exported UDOT_TRM_${signalId}_${trmDate}.pdf`);
+      } catch (err) {
+        console.error('PDF generation failed, falling back to print:', err);
+        window.print();
+      }
+    }
+
+    /**
+     * =========================================================================
+     * SAVE / LOAD JSON CONFIGURATION
+     * =========================================================================
+     */
+    function saveRecord() {
+      const now = new Date().toLocaleString();
+      document.getElementById('meta-last-saved').textContent = now;
+
+      const payload = {
+        version: '1.0',
+        lastSaved: now,
+        metadata: {
+          signalId: document.getElementById('meta-signal-id').value,
+          region: document.getElementById('meta-region').value,
+          city: document.getElementById('meta-city').value,
+          streetMain: document.getElementById('meta-street-main').value,
+          streetCross: document.getElementById('meta-street-cross').value,
+          lat: document.getElementById('meta-lat').value,
+          lng: document.getElementById('meta-lng').value,
+          respTech: document.getElementById('meta-resp-tech').value,
+          trmTech: document.getElementById('meta-trm-tech').value,
+          trmDate: document.getElementById('meta-trm-date').value,
+          notes: document.getElementById('meta-notes').value,
+        },
+        variables: {
+          ltSpeed: document.getElementById('var-lt-speed').value,
+          vehLen: document.getElementById('var-veh-len').value,
+          reactionTime: document.getElementById('var-reaction-time').value,
+          decelRate: document.getElementById('var-decel-rate').value,
+          pedSpeed: document.getElementById('var-ped-speed').value,
+        },
+        orientation: appState.orientation,
+        phases: appState.phases,
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `TRM_${payload.metadata.signalId || 'Record'}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      showToast(`Saved TRM_${payload.metadata.signalId || 'Record'}.json`);
+    }
+
+    function loadRecord(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (data.metadata) {
+            document.getElementById('meta-signal-id').value = data.metadata.signalId || '';
+            document.getElementById('meta-region').value = data.metadata.region || 'Region 2 (Salt Lake)';
+            document.getElementById('meta-city').value = data.metadata.city || '';
+            document.getElementById('meta-street-main').value = data.metadata.streetMain || '';
+            document.getElementById('meta-street-cross').value = data.metadata.streetCross || '';
+            document.getElementById('meta-lat').value = data.metadata.lat || '';
+            document.getElementById('meta-lng').value = data.metadata.lng || '';
+            document.getElementById('meta-resp-tech').value = data.metadata.respTech || '';
+            document.getElementById('meta-trm-tech').value = data.metadata.trmTech || '';
+            document.getElementById('meta-trm-date').value = data.metadata.trmDate || '';
+            document.getElementById('meta-notes').value = data.metadata.notes || '';
+          }
+          if (data.variables) {
+            document.getElementById('var-lt-speed').value = data.variables.ltSpeed || 20;
+            document.getElementById('var-veh-len').value = data.variables.vehLen || 20;
+            document.getElementById('var-reaction-time').value = data.variables.reactionTime || 1.0;
+            document.getElementById('var-decel-rate').value = data.variables.decelRate || 10;
+            document.getElementById('var-ped-speed').value = data.variables.pedSpeed || 4.0;
+          }
+          if (data.phases) {
+            appState.phases = data.phases;
+          }
+          if (data.lastSaved) {
+            document.getElementById('meta-last-saved').textContent = data.lastSaved;
+          }
+          setPhase2Orientation(data.orientation || 'NB');
+          showToast('Intersection TRM file loaded successfully.');
+        } catch (err) {
+          showToast('Error: Invalid TRM JSON file.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function loadSampleIntersection() {
+      document.getElementById('meta-signal-id').value = 'SL-4021';
+      document.getElementById('meta-region').value = 'Region 2 (Salt Lake)';
+      document.getElementById('meta-city').value = 'Sandy';
+      document.getElementById('meta-street-main').value = 'State Street';
+      document.getElementById('meta-street-cross').value = '9000 South';
+      document.getElementById('meta-lat').value = '40.5877';
+      document.getElementById('meta-lng').value = '-111.8910';
+
+      appState.phases = {
+        1: { active: true, ltHeadType: 'FYA', hasPed: false, postedSpeed: 40, speed85: '', grade: 0, leftWidth: 85, width: '', pedWidth: 0, pedSpeed: 4.0, detLength: 50, permLeft: false },
+        2: { active: true, ltHeadType: null, hasPed: true, postedSpeed: 40, speed85: '', grade: 0, leftWidth: '', width: 76, pedWidth: 76, pedSpeed: 4.0, detLength: 65, permLeft: false },
+        3: { active: true, ltHeadType: 'PPLT', hasPed: false, postedSpeed: 30, speed85: '', grade: -2, leftWidth: 96, width: '', pedWidth: 0, pedSpeed: 4.0, detLength: 50, permLeft: false },
+        4: { active: true, ltHeadType: null, hasPed: true, postedSpeed: 30, speed85: '', grade: -2, leftWidth: '', width: 92, pedWidth: 92, pedSpeed: 4.0, detLength: 65, permLeft: false },
+        5: { active: true, ltHeadType: 'FYA', hasPed: false, postedSpeed: 40, speed85: '', grade: 0, leftWidth: 85, width: '', pedWidth: 0, pedSpeed: 4.0, detLength: 50, permLeft: false },
+        6: { active: true, ltHeadType: null, hasPed: true, postedSpeed: 40, speed85: '', grade: 0, leftWidth: '', width: 76, pedWidth: 76, pedSpeed: 4.0, detLength: 65, permLeft: false },
+        7: { active: true, ltHeadType: 'Protected', hasPed: false, postedSpeed: 30, speed85: '', grade: 2, leftWidth: 96, width: '', pedWidth: 0, pedSpeed: 4.0, detLength: 50, permLeft: false },
+        8: { active: true, ltHeadType: null, hasPed: true, postedSpeed: 30, speed85: '', grade: 2, leftWidth: '', width: 92, pedWidth: 92, pedSpeed: 4.0, detLength: 65, permLeft: false },
+      };
+
+      resetVariablesToDefaults();
+      setPhase2Orientation('NB');
+      showToast('Loaded sample intersection (State St & 9000 S, Sandy UT).');
+    }
+
+    function resetForm() {
+      document.getElementById('meta-signal-id').value = '';
+      document.getElementById('meta-region').value = '';
+      document.getElementById('meta-city').value = '';
+      document.getElementById('meta-street-main').value = '';
+      document.getElementById('meta-street-cross').value = '';
+      document.getElementById('meta-lat').value = '';
+      document.getElementById('meta-lng').value = '';
+      document.getElementById('meta-resp-tech').value = '';
+      document.getElementById('meta-trm-tech').value = '';
+      document.getElementById('meta-trm-date').value = '';
+      document.getElementById('meta-notes').value = '';
+
+      for (let p = 1; p <= 8; p++) {
+        appState.phases[p] = {
+          active: true,
+          ltHeadType: p % 2 === 1 ? '' : null,
+          hasPed: p % 2 === 0,
+          postedSpeed: '',
+          speed85: '',
+          grade: '',
+          leftWidth: '',
+          width: '',
+          pedWidth: '',
+          pedSpeed: '',
+          detLength: '',
+          permLeft: false,
+        };
+      }
+      resetVariablesToDefaults();
+      setPhase2Orientation('NB');
+      showToast('All text fields cleared (Yellow = 3.0s, Red Clear = 1.5s).');
+    }
+
+    /**
+     * Non-blocking Toast Message Notification
+     */
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2 transition-all duration-300';
+      toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // Initialize Application on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      setPhase2Orientation('NB');
+      initMobilePWA();
+    });
+
+    /**
+     * =========================================================================
+     * MOBILE PROGRESSIVE WEB APP (PWA) & OFFLINE CACHE INITIALIZATION
+     * =========================================================================
+     * Dynamically injects a Web App Manifest + SVG Traffic Signal Icon and
+     * registers an inline Blob Service Worker so iOS & Android field devices
+     * can install the app to their Home Screen and run 100% offline.
+     */
+    function initMobilePWA() {
+      // 1. Update live Online / Offline indicator badge
+      const updateNetworkBadge = () => {
+        const dot = document.getElementById('pwa-status-dot');
+        const txt = document.getElementById('pwa-status-text');
+        if (!dot || !txt) return;
+        if (navigator.onLine) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          txt.textContent = 'Online • Cached';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+          txt.textContent = 'Offline Ready';
+        }
+      };
+      window.addEventListener('online', updateNetworkBadge);
+      window.addEventListener('offline', updateNetworkBadge);
+      updateNetworkBadge();
+
+      // 2. Generate crisp Traffic Signal SVG icon for Home Screen (iOS & Android)
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0f172a"/><rect x="176" y="64" width="160" height="384" rx="44" fill="#1e293b" stroke="#475569" stroke-width="12"/><circle cx="256" cy="144" r="42" fill="#ef4444"/><circle cx="256" cy="256" r="42" fill="#fbbf24"/><circle cx="256" cy="368" r="42" fill="#10b981"/></svg>`;
+      const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+      const appleIcon = document.createElement('link');
+      appleIcon.rel = 'apple-touch-icon';
+      appleIcon.href = iconDataUrl;
+      document.head.appendChild(appleIcon);
+
+      // 3. Inject Web App Manifest via Blob URL (works on HTTPS hosts like GitHub Pages / Netlify / Cloudflare)
+      try {
+        const manifestObj = {
+          name: 'UDOT TRM Signal Timing',
+          short_name: 'UDOT TRM',
+          description: 'UDOT Traffic Signal Timing Record Management & Automation',
+          start_url: window.location.href,
+          display: 'standalone',
+          orientation: 'any',
+          background_color: '#0f172a',
+          theme_color: '#0f172a',
+          icons: [
+            {
+              src: iconDataUrl,
+              sizes: '512x512',
+              type: 'image/svg+xml',
+              purpose: 'any maskable',
+            },
+          ],
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = URL.createObjectURL(manifestBlob);
+        document.head.appendChild(manifestLink);
+      } catch (e) {
+        console.warn('PWA manifest injection skipped:', e);
+      }
+
+      // 4. Register Offline Service Worker when served over HTTPS or localhost
+      if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+        const swCode = `
+          const CACHE_NAME = 'udot-trm-offline-v1';
+          const CORE_ASSETS = [
+            self.location.href,
+            'https://cdn.tailwindcss.com',
+            'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+            'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'
+          ];
+
+          self.addEventListener('install', (event) => {
+            self.skipWaiting();
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => {
+                return Promise.allSettled(
+                  CORE_ASSETS.map((url) =>
+                    fetch(url, { mode: 'no-cors' })
+                      .then((resp) => cache.put(url, resp))
+                      .catch(() => null)
+                  )
+                );
+              })
+            );
+          });
+
+          self.addEventListener('activate', (event) => {
+            event.waitUntil(
+              caches.keys().then((keys) =>
+                Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+              ).then(() => self.clients.claim())
+            );
+          });
+
+          self.addEventListener('fetch', (event) => {
+            if (event.request.method !== 'GET') return;
+            event.respondWith(
+              caches.match(event.request).then((cached) => {
+                const networkFetch = fetch(event.request)
+                  .then((response) => {
+                    if (response && (response.status === 200 || response.type === 'opaque')) {
+                      const copy = response.clone();
+                      caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+                    }
+                    return response;
+                  })
+                  .catch(() => cached);
+                return cached || networkFetch;
+              })
+            );
+          });
+        `;
+
+        try {
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {
+            // Fallback: Cache page and dependencies in CacheStorage directly if Blob SW scope is restricted
+            if ('caches' in window) {
+              caches.open('udot-trm-offline-v1').then((cache) => {
+                cache.add(window.location.href).catch(() => null);
+              });
+            }
+          });
+        } catch (err) {
+          console.warn('Service worker setup skipped:', err);
+        }
+      }
+    }
+  </script>
+</body>
+</html>

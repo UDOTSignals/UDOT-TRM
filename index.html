@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="UDOT TRM" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>UDOT Signal Timing Operations Routine Maintenance</title>
+  <title>UDOT TRM — Signal Timing Automation Software</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- jsPDF & AutoTable for direct client-side PDF export -->
@@ -478,7 +478,7 @@
                 <th class="py-2.5 px-3">Left Width (ft)</th>
                 <th class="py-2.5 px-3">Thru Width (ft)</th>
                 <th class="py-2.5 px-3">Ped Width (ft)</th>
-                <th class="py-2.5 px-3">Ped Spd (fps)</th>
+                <th class="py-2.5 px-2 w-20 text-center">Ped Spd (fps)</th>
                 <th class="py-2.5 px-3">Det Len (ft)</th>
               </tr>
             </thead>
@@ -681,27 +681,26 @@
             <svg class="w-4 h-4 text-slate-600 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
             <span class="text-sm font-bold text-slate-800">UDOT 2017 Formula Verification &amp; Audit Log</span>
           </div>
-          <span class="text-xs text-slate-500 font-medium">Equations 1, 2, 3, 4 &amp; 7</span>
         </summary>
         <div class="p-5 border-t border-slate-200 space-y-4 text-xs text-slate-700">
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
-              <div class="font-bold text-slate-900 mb-1">Yellow Change (Eq. 1)</div>
+              <div class="font-bold text-slate-900 mb-1">Yellow Change</div>
               <div class="font-mono text-[11px] bg-white p-1.5 rounded border border-slate-200 mb-1">Y = t + (1.47·v) / (2a + 64.4·g)</div>
               <p class="text-slate-600">Thru <em>v</em> = max(85th%, Posted + 7). Left <em>v</em> = Posted − 5. Rounded up to 0.1s. Min 3.0s, Max 6.0s (excess goes to YC Over 6 &amp; Red Clear).</p>
             </div>
             <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
-              <div class="font-bold text-slate-900 mb-1">Red Clearance (Eq. 2 &amp; 3)</div>
+              <div class="font-bold text-slate-900 mb-1">Red Clearance</div>
               <div class="font-mono text-[11px] bg-white p-1.5 rounded border border-slate-200 mb-1">Thru: R = (W + L)/(1.47·v) − 1<br/>Left: R = W/(1.47·v_LT) − 1</div>
               <p class="text-slate-600">Thru <em>v</em> = min(85th%, Posted). Left <em>v_LT</em> = 20 mph. Rounded up to 0.1s, min 1.5s, plus any YC Over 6.</p>
             </div>
             <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
-              <div class="font-bold text-slate-900 mb-1">Ped Clearance (Eq. 4)</div>
+              <div class="font-bold text-slate-900 mb-1">Ped Clearance</div>
               <div class="font-mono text-[11px] bg-white p-1.5 rounded border border-slate-200 mb-1">PC = (W_ped / pws) − (Y + R)</div>
               <p class="text-slate-600">Rounded up to nearest whole second. Minimum Pedestrian Clearance = 7 seconds.</p>
             </div>
             <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
-              <div class="font-bold text-slate-900 mb-1">Vehicle Extension (Eq. 7)</div>
+              <div class="font-bold text-slate-900 mb-1">Vehicle Extension</div>
               <div class="font-mono text-[11px] bg-white p-1.5 rounded border border-slate-200 mb-1">PT = MAH − (L + L_d)/(1.47·V_a)</div>
               <p class="text-slate-600">MAH = 3.0s (+0.1s per % uphill). Thru V_a = 0.88·(Posted + 7); Left V_a = 20 mph.</p>
             </div>
@@ -1266,9 +1265,13 @@
 
             <!-- Left Width W (ft) -->
             <td class="py-2.5 px-3">
-              <input type="number" step="any" value="${pData.leftWidth ?? ''}"
-                oninput="updatePhaseField(${p}, 'leftWidth', this.value)"
-                class="w-20 px-2.5 py-1.5 text-xs font-mono font-bold bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
+              ${
+                !isThru
+                  ? `<input type="number" step="any" value="${pData.leftWidth ?? ''}"
+                      oninput="updatePhaseField(${p}, 'leftWidth', this.value)"
+                      class="w-20 px-2.5 py-1.5 text-xs font-mono font-bold bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />`
+                  : `<span class="text-xs text-slate-400 italic">N/A (Thru)</span>`
+              }
             </td>
 
             <!-- Thru Width W (ft) -->
@@ -1296,13 +1299,13 @@
             </td>
 
             <!-- Ped Walk Speed (ft/s) -->
-            <td class="py-2.5 px-3">
+            <td class="py-2.5 px-2 w-20 text-center">
               ${
                 isThru
                   ? hasPed
                     ? `<input type="number" step="any" value="${pData.pedSpeed}"
                         oninput="updatePhaseField(${p}, 'pedSpeed', this.value)"
-                        class="w-18 px-2 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />`
+                        class="w-16 px-2 py-1.5 text-xs font-mono text-center bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />`
                     : `<span class="text-xs text-slate-400 italic">—</span>`
                   : `<span class="text-xs text-slate-400 italic">—</span>`
               }

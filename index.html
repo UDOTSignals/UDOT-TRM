@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="UDOT TRM" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>UDOT Signal Timing Operations Routine Maintenance</title>
+  <title>UDOT TRM — Signal Timing Automation Software</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- jsPDF & AutoTable for direct client-side PDF export -->
@@ -88,7 +88,181 @@
         border: 1px solid #cbd5e1 !important;
       }
     }
+
+    /* Dark Mode GUI Overrides */
+    @media not print {
+      html.dark {
+        color-scheme: dark;
+      }
+      html.dark body {
+        background-color: #0b1120;
+        color: #e2e8f0;
+      }
+      html.dark ::-webkit-scrollbar-track {
+        background: #0f172a;
+      }
+      html.dark ::-webkit-scrollbar-thumb {
+        background: #334155;
+      }
+      html.dark ::-webkit-scrollbar-thumb:hover {
+        background: #475569;
+      }
+      html.dark .bg-white {
+        background-color: #151f32 !important;
+      }
+      html.dark .bg-slate-50 {
+        background-color: #1b273d !important;
+      }
+      html.dark .bg-slate-50\/60 {
+        background-color: rgba(27, 39, 61, 0.7) !important;
+      }
+      html.dark .bg-slate-100 {
+        background-color: #223049 !important;
+      }
+      html.dark .bg-slate-100\/70 {
+        background-color: rgba(34, 48, 73, 0.55) !important;
+      }
+      html.dark .bg-slate-200,
+      html.dark .bg-slate-200\/80 {
+        background-color: #293752 !important;
+      }
+      html.dark .hover\:bg-slate-50:hover,
+      html.dark .hover\:bg-slate-50\/80:hover,
+      html.dark .hover\:bg-slate-100:hover {
+        background-color: #22304a !important;
+      }
+      html.dark .hover\:bg-slate-300:hover,
+      html.dark .hover\:bg-slate-300\/60:hover {
+        background-color: #334155 !important;
+      }
+      html.dark .bg-emerald-50\/70 {
+        background-color: rgba(6, 78, 59, 0.35) !important;
+      }
+      html.dark .bg-amber-50 {
+        background-color: rgba(120, 53, 15, 0.25) !important;
+      }
+      html.dark .border-amber-200\/80 {
+        border-color: rgba(245, 158, 11, 0.35) !important;
+      }
+      html.dark .border-slate-100 {
+        border-color: #1e293b !important;
+      }
+      html.dark .border-slate-200 {
+        border-color: #263449 !important;
+      }
+      html.dark .border-slate-300 {
+        border-color: #334155 !important;
+      }
+      html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+        border-color: #263449 !important;
+      }
+      html.dark .text-slate-900 {
+        color: #f8fafc !important;
+      }
+      html.dark .text-slate-800 {
+        color: #f1f5f9 !important;
+      }
+      html.dark .text-slate-700 {
+        color: #cbd5e1 !important;
+      }
+      html.dark .text-slate-600,
+      html.dark .text-slate-500 {
+        color: #94a3b8 !important;
+      }
+      html.dark tbody td.text-slate-300 {
+        color: #475569 !important;
+      }
+      /* Dark Mode Form Inputs, Selects & Textareas */
+      html.dark input:not([type='checkbox']):not([type='file']),
+      html.dark select,
+      html.dark textarea {
+        background-color: #0f172a !important;
+        color: #f8fafc !important;
+        border-color: #334155 !important;
+      }
+      html.dark select:disabled {
+        background-color: #151f32 !important;
+        opacity: 0.55;
+      }
+      /* Dark Mode Status & Timing Badges */
+      html.dark .bg-amber-100 {
+        background-color: rgba(245, 158, 11, 0.18) !important;
+      }
+      html.dark .text-amber-900 {
+        color: #fde68a !important;
+      }
+      html.dark .text-amber-800 {
+        color: #fcd34d !important;
+      }
+      html.dark .text-amber-700 {
+        color: #fbbf24 !important;
+      }
+      html.dark .border-amber-300 {
+        border-color: rgba(245, 158, 11, 0.45) !important;
+      }
+      html.dark .bg-orange-100 {
+        background-color: rgba(249, 115, 22, 0.18) !important;
+      }
+      html.dark .text-orange-900 {
+        color: #fed7aa !important;
+      }
+      html.dark .border-orange-300 {
+        border-color: rgba(249, 115, 22, 0.45) !important;
+      }
+      html.dark .bg-rose-100 {
+        background-color: rgba(244, 63, 94, 0.18) !important;
+      }
+      html.dark .text-rose-900 {
+        color: #fecdd3 !important;
+      }
+      html.dark .border-rose-300 {
+        border-color: rgba(244, 63, 94, 0.45) !important;
+      }
+      html.dark .bg-emerald-100 {
+        background-color: rgba(16, 185, 129, 0.18) !important;
+      }
+      html.dark .hover\:bg-emerald-200:hover {
+        background-color: rgba(16, 185, 129, 0.28) !important;
+      }
+      html.dark .text-emerald-900,
+      html.dark .text-emerald-800,
+      html.dark .text-emerald-700 {
+        color: #6ee7b7 !important;
+      }
+      html.dark .border-emerald-300 {
+        border-color: rgba(16, 185, 129, 0.45) !important;
+      }
+      html.dark .bg-sky-100 {
+        background-color: rgba(14, 165, 233, 0.18) !important;
+      }
+      html.dark .text-sky-900 {
+        color: #bae6fd !important;
+      }
+      html.dark .text-sky-700 {
+        color: #38bdf8 !important;
+      }
+      html.dark .border-sky-300 {
+        border-color: rgba(14, 165, 233, 0.45) !important;
+      }
+      html.dark .bg-purple-100 {
+        background-color: rgba(168, 85, 247, 0.2) !important;
+      }
+      html.dark .text-purple-900 {
+        color: #e9d5ff !important;
+      }
+      html.dark .border-purple-300 {
+        border-color: rgba(168, 85, 247, 0.45) !important;
+      }
+    }
   </style>
+  <script>
+    // Apply saved theme immediately before first paint to prevent flash
+    try {
+      if (localStorage.getItem('udot-trm-theme') === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+    } catch (e) {}
+  </script>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -115,6 +289,18 @@
 
       <!-- Controller Metadata Controls (Concept Art Page 4 Top Bar) -->
       <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Light / Dark Theme Toggle -->
+        <button type="button" id="theme-toggle-btn" onclick="toggleDarkMode()" title="Switch between Light and Dark mode" aria-label="Toggle Light and Dark Mode" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-semibold px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5 cursor-pointer">
+          <svg id="theme-icon-moon" class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+          <svg id="theme-icon-sun" class="w-4 h-4 text-amber-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+          </svg>
+          <span id="theme-toggle-label">Dark Mode</span>
+        </button>
+
         <!-- Save / Load / Reset Buttons -->
         <button onclick="saveRecord()" class="bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5 cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
@@ -478,7 +664,7 @@
                 <th class="py-2.5 px-3">Left Width (ft)</th>
                 <th class="py-2.5 px-3">Thru Width (ft)</th>
                 <th class="py-2.5 px-3">Ped Width (ft)</th>
-                <th class="py-2.5 px-2 w-20 text-center">Ped Spd (fps)</th>
+                <th class="py-2.5 px-3">Ped Spd (fps)</th>
                 <th class="py-2.5 px-3">Det Len (ft)</th>
               </tr>
             </thead>
@@ -1265,13 +1451,9 @@
 
             <!-- Left Width W (ft) -->
             <td class="py-2.5 px-3">
-              ${
-                !isThru
-                  ? `<input type="number" step="any" value="${pData.leftWidth ?? ''}"
-                      oninput="updatePhaseField(${p}, 'leftWidth', this.value)"
-                      class="w-20 px-2.5 py-1.5 text-xs font-mono font-bold bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />`
-                  : `<span class="text-xs text-slate-400 italic">N/A (Thru)</span>`
-              }
+              <input type="number" step="any" value="${pData.leftWidth ?? ''}"
+                oninput="updatePhaseField(${p}, 'leftWidth', this.value)"
+                class="w-20 px-2.5 py-1.5 text-xs font-mono font-bold bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />
             </td>
 
             <!-- Thru Width W (ft) -->
@@ -1299,13 +1481,13 @@
             </td>
 
             <!-- Ped Walk Speed (ft/s) -->
-            <td class="py-2.5 px-2 w-20 text-center">
+            <td class="py-2.5 px-3">
               ${
                 isThru
                   ? hasPed
                     ? `<input type="number" step="any" value="${pData.pedSpeed}"
                         oninput="updatePhaseField(${p}, 'pedSpeed', this.value)"
-                        class="w-16 px-2 py-1.5 text-xs font-mono text-center bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />`
+                        class="w-18 px-2 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" />`
                     : `<span class="text-xs text-slate-400 italic">—</span>`
                   : `<span class="text-xs text-slate-400 italic">—</span>`
               }
@@ -2604,6 +2786,40 @@
         }
       }
     }
+
+    /**
+     * =========================================================================
+     * LIGHT / DARK MODE THEME TOGGLE
+     * =========================================================================
+     */
+    function updateThemeToggleUI() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const moonIcon = document.getElementById('theme-icon-moon');
+      const sunIcon = document.getElementById('theme-icon-sun');
+      const label = document.getElementById('theme-toggle-label');
+
+      if (moonIcon && sunIcon && label) {
+        if (isDark) {
+          moonIcon.classList.add('hidden');
+          sunIcon.classList.remove('hidden');
+          label.textContent = 'Light Mode';
+        } else {
+          sunIcon.classList.add('hidden');
+          moonIcon.classList.remove('hidden');
+          label.textContent = 'Dark Mode';
+        }
+      }
+    }
+
+    function toggleDarkMode() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      try {
+        localStorage.setItem('udot-trm-theme', isDark ? 'dark' : 'light');
+      } catch (e) {}
+      updateThemeToggleUI();
+    }
+
+    updateThemeToggleUI();
   </script>
 </body>
 </html>
